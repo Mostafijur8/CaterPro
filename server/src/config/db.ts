@@ -8,12 +8,17 @@ const connectDB = async (): Promise<void> => {
       throw new Error('MONGODB_URI is missing in environment variables');
     }
 
+    if (mongoose.connection.readyState === 1) {
+      console.log('MongoDB already connected!');
+      return;
+    }
+
     await mongoose.connect(mongoURI);
 
     console.log('MongoDB connected successfully!');
   } catch (error) {
     console.error('MongoDB connection failed:', error);
-    process.exit(1);
+    throw error;
   }
 };
 

@@ -11,9 +11,9 @@ interface User {
 
 const navLinks = [
   { label: 'Home', href: '/' },
-  { label: 'Catering Services', href: '/#services' },
-  { label: 'About Us', href: '/#about' },
-  { label: 'Contact', href: '/#contact' },
+  { label: 'Catering Services', href: '/packages' },
+  { label: 'About Us', href: '/about' },
+  { label: 'Contact', href: '/contact' },
 ];
 
 export default function Navbar() {

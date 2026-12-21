@@ -148,7 +148,7 @@ export default function Hero() {
           />
 
           {/* Main image */}
-          <div className="relative ml-auto aspect-[4/5] w-[88%] overflow-hidden rounded-[2.5rem] border-[6px] border-white bg-orange-100 shadow-2xl shadow-orange-900/20 sm:w-[82%] lg:w-[88%]">
+          <div className="relative mx-auto aspect-[4/5] w-[88%] overflow-hidden rounded-[2.5rem] border-[6px] border-white bg-orange-100 shadow-2xl shadow-orange-900/20 sm:ml-auto sm:mr-0 sm:w-[82%] lg:w-[88%]">
             <Image
               src="/images/hero-catering.jpg"
               alt="Chef carefully plating a gourmet dish under warm lights"

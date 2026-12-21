@@ -12,6 +12,7 @@ app.get('/api/health', (_req, res) => {
   res.status(200).json({
     success: true,
     message: 'CaterPro API is running successfully!',
+    status: 'Running'
   });
 });
 

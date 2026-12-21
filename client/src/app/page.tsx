@@ -2,34 +2,49 @@
 
 import { useEffect, useState } from 'react';
 
-interface HealthResponse {
-  success: boolean;
-  message: string;
+interface CateringPackage {
+  _id: string;
+  name: string;
+  description: string;
+  category: string;
+  pricePerPerson: number;
+  minGuests: number;
+  images: string[];
 }
 
-export default function Home() {
-  const [data, setData] = useState<HealthResponse | null>(null);
+interface PackagesResponse {
+  success: boolean;
+  data: CateringPackage[];
+  message?: string;
+}
+
+export default function PackagesPage() {
+  const [packages, setPackages] = useState<CateringPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const checkBackend = async () => {
+    const fetchPackages = async () => {
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
         if (!apiUrl) {
-          throw new Error('Backend API URL is missing!');
+          throw new Error('API URL is not configured');
         }
 
-        const response = await fetch(`${apiUrl}/api/health`);
+        const response = await fetch(`${apiUrl}/api/packages`);
 
         if (!response.ok) {
-          throw new Error('Backend API request failed!');
+          throw new Error('Failed to fetch packages');
         }
 
-        const result: HealthResponse = await response.json();
+        const result: PackagesResponse = await response.json();
 
-        setData(result);
+        if (!result.success) {
+          throw new Error(result.message || 'Something went wrong');
+        }
+
+        setPackages(result.data);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Something went wrong');
       } finally {
@@ -37,30 +52,75 @@ export default function Home() {
       }
     };
 
-    checkBackend();
+    fetchPackages();
   }, []);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6">
-      <h1 className="text-3xl font-bold">Welcome to CaterPro</h1>
+    <main className="min-h-screen bg-gray-50 px-5 py-16">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-12 text-center">
+          <p className="mb-3 font-semibold uppercase tracking-widest text-orange-600">
+            Discover Our Services
+          </p>
 
-      <p className="text-gray-600">Catering Service Management Platform</p>
+          <h1 className="text-4xl font-bold text-gray-900 md:text-5xl">
+            Explore Catering Packages
+          </h1>
 
-      {loading && <p>Connecting to Backend...</p>}
-
-      {data && (
-        <div className="rounded-lg bg-green-100 p-5 text-green-800">
-          <h2 className="font-bold">Backend Connected!</h2>
-          <p>{data.message}</p>
+          <p className="mx-auto mt-4 max-w-2xl text-gray-600">
+            Find the perfect catering package for your special event.
+          </p>
         </div>
-      )}
 
-      {error && (
-        <div className="rounded-lg bg-red-100 p-5 text-red-800">
-          <h2 className="font-bold">Backend Connection Failed!</h2>
-          <p>{error}</p>
-        </div>
-      )}
+        {loading && <p className="py-12 text-center text-gray-600">Loading packages...</p>}
+
+        {error && <p className="rounded-lg bg-red-50 p-5 text-center text-red-600">{error}</p>}
+
+        {!loading && !error && packages.length === 0 && (
+          <div className="rounded-xl border border-dashed border-gray-300 bg-white p-12 text-center">
+            <h2 className="text-xl font-semibold text-gray-800">No Packages Available</h2>
+            <p className="mt-2 text-gray-500">Catering packages will appear here when available.</p>
+          </div>
+        )}
+
+        {!loading && !error && packages.length > 0 && (
+          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            {packages.map((item) => (
+              <article
+                key={item._id}
+                className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+              >
+                {item.images?.[0] ? (
+                  <img src={item.images[0]} alt={item.name} className="h-52 w-full object-cover" />
+                ) : (
+                  <div className="flex h-52 items-center justify-center bg-gray-100 text-gray-400">
+                    No Image Available
+                  </div>
+                )}
+
+                <div className="p-5">
+                  <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-600">
+                    {item.category}
+                  </span>
+
+                  <h2 className="mt-4 text-xl font-bold text-gray-900">{item.name}</h2>
+
+                  <p className="mt-2 line-clamp-3 text-sm text-gray-600">{item.description}</p>
+
+                  <div className="mt-5 flex items-center justify-between border-t pt-4">
+                    <div>
+                      <p className="text-xs text-gray-500">Price per person</p>
+                      <p className="text-xl font-bold text-orange-600">৳{item.pricePerPerson}</p>
+                    </div>
+
+                    <p className="text-sm text-gray-500">Min. {item.minGuests} guests</p>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
     </main>
   );
 }

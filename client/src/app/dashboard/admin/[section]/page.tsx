@@ -4,6 +4,7 @@ import { requireDashboardRole } from '@/app/lib/dashboard-auth';
 import { getDashboardNav } from '@/app/lib/dashboard-nav';
 import ManageManagers from './ManageManagers';
 import ManageCustomers from './ManageCustomers';
+import ManagePackages from './ManagePackages';
 
 export default async function AdminDashboardSectionPage({
   params,
@@ -24,6 +25,10 @@ export default async function AdminDashboardSectionPage({
 
   if (section === 'customers') {
     return <ManageCustomers />;
+  }
+
+  if (section === 'packages') {
+    return <ManagePackages />;
   }
 
   return (

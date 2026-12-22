@@ -40,6 +40,14 @@ const nextConfig: NextConfig = {
         source: "/api/bookings/:path*",
         destination: `${apiUrl}/api/bookings/:path*`,
       },
+      {
+        source: "/api/admin",
+        destination: `${apiUrl}/api/admin`,
+      },
+      {
+        source: "/api/admin/:path*",
+        destination: `${apiUrl}/api/admin/:path*`,
+      },
     ];
   },
 };

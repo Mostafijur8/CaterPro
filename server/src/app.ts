@@ -14,6 +14,19 @@ import { errorHandler, notFound } from './middleware/error.middleware.js';
 
 const app = express();
 
+let databaseReady: Promise<void> | null = null;
+
+function ensureDatabaseConnected() {
+  if (!databaseReady) {
+    databaseReady = connectDB().catch((error: unknown) => {
+      databaseReady = null;
+      throw error;
+    });
+  }
+
+  return databaseReady;
+}
+
 function getAllowedOrigins() {
   const configured = [
     process.env.CLIENT_URL,
@@ -55,6 +68,15 @@ app.use(
     },
   }),
 );
+
+app.use(async (_req, _res, next) => {
+  try {
+    await ensureDatabaseConnected();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Routes
 app.use('/api/packages/:packageId/reviews', packageReviewRouter);

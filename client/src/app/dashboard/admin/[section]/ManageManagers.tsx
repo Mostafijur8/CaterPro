@@ -42,7 +42,7 @@ interface ApiResponse<T> {
   };
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ?? '';
+const API_URL = '';
 
 async function apiRequest<T>(path: string, options?: RequestInit): Promise<ApiResponse<T>> {
   const response = await fetch(`${API_URL}${path}`, {

@@ -1,5 +1,11 @@
+import { getAuth } from '@/app/lib/auth';
 
-import { auth } from '@/app/lib/auth';
-import { toNextJsHandler } from 'better-auth/next-js';
+export async function GET(request: Request) {
+  const auth = await getAuth();
+  return auth.handler(request);
+}
 
-export const { POST, GET } = toNextJsHandler(auth);
+export async function POST(request: Request) {
+  const auth = await getAuth();
+  return auth.handler(request);
+}

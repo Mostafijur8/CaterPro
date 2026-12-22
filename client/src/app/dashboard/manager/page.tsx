@@ -1,10 +1,11 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import PagePlaceholder from '@/app/components/PagePlaceholder';
-import { auth } from '@/app/lib/auth';
+import { getAuth } from '@/app/lib/auth';
 import { getDashboardPath, sanitizeRedirect } from '@/app/lib/auth-utils';
 
 export default async function CateringManagerDashboardPage() {
+  const auth = await getAuth();
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) {

@@ -1,0 +1,25 @@
+import { notFound } from 'next/navigation';
+import DashboardPlaceholder from '@/app/components/dashboard/DashboardPlaceholder';
+import { requireDashboardRole } from '@/app/lib/dashboard-auth';
+import { getDashboardNav } from '@/app/lib/dashboard-nav';
+
+export default async function AdminDashboardSectionPage({
+  params,
+}: PageProps<'/dashboard/admin/[section]'>) {
+  const { section } = await params;
+  await requireDashboardRole('ADMIN');
+
+  const sectionPath = `/dashboard/admin/${section}`;
+  const item = getDashboardNav('ADMIN').find((navItem) => navItem.href === sectionPath);
+
+  if (!item) {
+    notFound();
+  }
+
+  return (
+    <DashboardPlaceholder
+      title={item.label}
+      description={`${item.label} will be available here. This admin dashboard section is currently a UI placeholder.`}
+    />
+  );
+}

@@ -1,25 +1,13 @@
-import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
-import PagePlaceholder from '@/app/components/PagePlaceholder';
-import { getAuth } from '@/app/lib/auth';
-import { getDashboardPath, sanitizeRedirect } from '@/app/lib/auth-utils';
+import DashboardPlaceholder from '@/app/components/dashboard/DashboardPlaceholder';
+import { requireDashboardRole } from '@/app/lib/dashboard-auth';
 
 export default async function CateringManagerDashboardPage() {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
-
-  if (!session) {
-    redirect('/login?redirect=%2Fdashboard%2Fmanager');
-  }
-
-  if (session.user.role?.toUpperCase() !== 'MANAGER') {
-    redirect(sanitizeRedirect(getDashboardPath(session.user.role)) ?? '/dashboard');
-  }
+  await requireDashboardRole('MANAGER');
 
   return (
-    <PagePlaceholder
-      title="Catering Manager Dashboard"
-      description="Manage catering packages, bookings, and quotations."
+    <DashboardPlaceholder
+      title="Manager Overview"
+      description="Manage your catering packages, booking requests, and events from one place."
     />
   );
 }

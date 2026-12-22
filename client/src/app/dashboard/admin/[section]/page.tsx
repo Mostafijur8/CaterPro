@@ -7,6 +7,7 @@ import ManageCustomers from './ManageCustomers';
 import ManagePackages from './ManagePackages';
 import ManageCategories from './ManageCategories';
 import ManageBookings from './ManageBookings';
+import ManageTransactions from './ManageTransactions';
 
 export default async function AdminDashboardSectionPage({
   params,
@@ -39,6 +40,10 @@ export default async function AdminDashboardSectionPage({
 
   if (section === 'bookings') {
     return <ManageBookings />;
+  }
+
+  if (section === 'transactions') {
+    return <ManageTransactions />;
   }
 
   return (

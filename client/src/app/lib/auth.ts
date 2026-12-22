@@ -25,6 +25,17 @@ async function createAuth() {
       maxPasswordLength: 128,
     },
 
+    // Better Auth defaults to 3 auth attempts per 10 seconds per IP in
+    // production, which is easy to hit during sign-up/login flows. These
+    // limits still slow brute-force attempts while allowing normal use.
+    rateLimit: {
+      customRules: {
+        '/sign-in/email': { window: 60, max: 10 },
+        '/sign-in/social': { window: 60, max: 10 },
+        '/sign-up/email': { window: 60, max: 5 },
+      },
+    },
+
     socialProviders: {
       google: {
         clientId: process.env.GOOGLE_CLIENT_ID!,

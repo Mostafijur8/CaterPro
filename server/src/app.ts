@@ -8,6 +8,7 @@ import bookingRoutes from './routes/booking.routes.js';
 import paymentRoutes from './routes/payment.routes.js';
 import reviewRoutes, { packageReviewRouter } from './routes/review.routes.js';
 import contactRoutes from './routes/contact.routes.js';
+import categoryRoutes from './routes/category.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import { errorHandler, notFound } from './middleware/error.middleware.js';
 
@@ -63,6 +64,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/contact-messages', contactRoutes);
+app.use('/api/categories', categoryRoutes);
 app.use('/api/admin', adminRoutes);
 
 // Health Check API

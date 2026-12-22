@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Booking, { type BookingStatus } from '../models/booking.model.js';
 import Package from '../models/package.model.js';
 import Payment from '../models/payment.model.js';
+import User from '../models/user.model.js';
 import {
   AppError,
   asyncHandler,
@@ -19,6 +20,7 @@ import {
   createBookingSchema,
   updateBookingSchema,
   updateBookingStatusSchema,
+  reviewBookingSchema,
 } from '../validators/booking.validator.js';
 import { BOOKING_STATUSES } from '../models/booking.model.js';
 
@@ -161,6 +163,9 @@ export const getManagerBookings = asyncHandler(async (req: Request, res: Respons
   const { page, limit } = parsePagination(req.query, { page: 1, limit: 10 });
   const status = (getQueryString(req.query.status) ?? '').trim();
   const managerIdQuery = getQueryString(req.query.managerId);
+  const search = (getQueryString(req.query.search) ?? '').trim().slice(0, 100);
+  const paymentStatus = (getQueryString(req.query.paymentStatus) ?? '').trim();
+  const eventDate = (getQueryString(req.query.eventDate) ?? '').trim();
 
   if (status && !BOOKING_STATUSES.includes(status as BookingStatus)) {
     throw new AppError(400, `Status must be one of: ${BOOKING_STATUSES.join(', ')}`);
@@ -180,6 +185,25 @@ export const getManagerBookings = asyncHandler(async (req: Request, res: Respons
   }
 
   if (status) filter.bookingStatus = status;
+  if (paymentStatus) filter.paymentStatus = paymentStatus;
+
+  if (eventDate) {
+    const start = new Date(`${eventDate}T00:00:00.000Z`);
+    const end = new Date(`${eventDate}T23:59:59.999Z`);
+    if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
+      filter.eventDate = { $gte: start, $lte: end };
+    }
+  }
+
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const matchingCustomers = await User.find({
+      name: { $regex: escaped, $options: 'i' },
+    }).select('_id').lean();
+    filter.customerId = {
+      $in: matchingCustomers.map((user) => new mongoose.Types.ObjectId(String(user._id))),
+    };
+  }
 
   const [bookings, total] = await Promise.all([
     Booking.find(filter)
@@ -296,6 +320,31 @@ export const updateBookingStatus = asyncHandler(async (req: Request, res: Respon
   await booking.populate(BOOKING_POPULATE);
 
   return sendSuccess(res, booking, { message: 'Booking status updated successfully' });
+});
+
+export const reviewBookingActivity = asyncHandler(async (req: Request, res: Response) => {
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const booking = await Booking.findById(id);
+  if (!booking) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const data = validate(reviewBookingSchema, req.body);
+  booking.isSuspicious = data.isSuspicious;
+  booking.adminNotes = data.adminNotes;
+  await booking.save();
+  await booking.populate(BOOKING_POPULATE);
+
+  return sendSuccess(res, booking, {
+    message: data.isSuspicious
+      ? 'Booking marked for fraudulent activity review'
+      : 'Booking fraud/suspicious flag cleared',
+  });
 });
 
 export const acceptBooking = asyncHandler(async (req: Request, res: Response) => {

@@ -41,6 +41,8 @@ export interface IBooking extends Document {
   totalAmount: number;
   bookingStatus: BookingStatus;
   paymentStatus: BookingPaymentStatus;
+  isSuspicious: boolean;
+  adminNotes: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -116,6 +118,16 @@ const bookingSchema = new Schema<IBooking>(
       type: String,
       enum: BOOKING_PAYMENT_STATUSES,
       default: 'Pending',
+    },
+    isSuspicious: {
+      type: Boolean,
+      default: false,
+    },
+    adminNotes: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: 2000,
     },
   },
   {

@@ -54,3 +54,15 @@ export const updateBookingSchema = z
 export const updateBookingStatusSchema = z.object({
   bookingStatus: bookingStatusSchema,
 });
+
+export const reviewBookingSchema = z.object({
+  isSuspicious: z.boolean({
+    error: 'isSuspicious must be true or false',
+  }),
+  adminNotes: z
+    .string()
+    .trim()
+    .max(2000, 'Admin notes must be 2000 characters or fewer')
+    .optional()
+    .default(''),
+}).strict();

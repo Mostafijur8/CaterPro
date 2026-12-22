@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import DashboardPlaceholder from '@/app/components/dashboard/DashboardPlaceholder';
 import { requireDashboardRole } from '@/app/lib/dashboard-auth';
 import { getDashboardNav } from '@/app/lib/dashboard-nav';
+import MyBookings from './MyBookings';
 
 export default async function CustomerDashboardSectionPage({
   params,
@@ -14,6 +15,10 @@ export default async function CustomerDashboardSectionPage({
 
   if (!item) {
     notFound();
+  }
+
+  if (section === 'bookings') {
+    return <MyBookings />;
   }
 
   return (

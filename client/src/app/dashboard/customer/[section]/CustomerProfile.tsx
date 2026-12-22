@@ -1,9 +1,11 @@
 'use client';
 
 import { type FormEvent, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { authClient } from '@/app/lib/auth-client';
 
 export default function CustomerProfile() {
+  const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -28,13 +30,16 @@ export default function CustomerProfile() {
     setNotice('');
 
     try {
-      const { error: updateError } = await authClient.updateUser({
+      const { data: updatedResult, error: updateError } = await authClient.updateUser({
         name: name.trim(),
         image: image.trim(),
         phone: phone.trim(),
         address: address.trim(),
       });
       if (updateError) throw new Error(updateError.message || 'Could not update profile');
+      if (!updatedResult?.status) throw new Error('Could not update profile');
+      await authClient.getSession();
+      router.refresh();
       setNotice('Profile updated successfully.');
     } catch (updateError) {
       setError(updateError instanceof Error ? updateError.message : 'Could not update profile');

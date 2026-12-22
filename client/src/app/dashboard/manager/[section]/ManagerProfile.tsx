@@ -1,9 +1,11 @@
 'use client';
 
 import { type FormEvent, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { authClient } from '@/app/lib/auth-client';
 
 export default function ManagerProfile() {
+  const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -37,7 +39,7 @@ export default function ManagerProfile() {
     setError('');
     setNotice('');
     try {
-      const { error: updateError } = await authClient.updateUser({
+      const { data: updatedResult, error: updateError } = await authClient.updateUser({
         name: name.trim(),
         image: image.trim(),
         phone: phone.trim(),
@@ -47,6 +49,9 @@ export default function ManagerProfile() {
         businessImage: businessImage.trim(),
       });
       if (updateError) throw new Error(updateError.message || 'Could not update manager profile');
+      if (!updatedResult?.status) throw new Error('Could not update manager profile');
+      await authClient.getSession();
+      router.refresh();
       setNotice('Manager profile updated successfully.');
     } catch (updateError) {
       setError(updateError instanceof Error ? updateError.message : 'Could not update profile');

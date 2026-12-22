@@ -150,6 +150,14 @@ export default function Navbar() {
                   >
                     Dashboard
                   </Link>
+                  <Link
+                    href={`${getDashboardPath(user.role)}/profile`}
+                    onClick={() => setProfileOpen(false)}
+                    className="block rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600"
+                    role="menuitem"
+                  >
+                    Update Profile
+                  </Link>
                   {logoutError && (
                     <p className="px-3 py-1.5 text-xs font-medium text-red-600" role="alert">
                       {logoutError}
@@ -262,6 +270,13 @@ export default function Navbar() {
                       <p className="truncate text-xs text-gray-400">{user.email}</p>
                     </div>
                   </div>
+                  <Link
+                    href={`${getDashboardPath(user.role)}/profile`}
+                    onClick={() => setMobileOpen(false)}
+                    className="block rounded-lg px-3 py-3 text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600"
+                  >
+                    Update Profile
+                  </Link>
                   {logoutError && (
                     <p
                       className="mt-1 px-3 py-1.5 text-xs font-medium text-red-600"

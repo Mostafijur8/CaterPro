@@ -7,6 +7,8 @@ export interface IPackage extends Document {
   pricePerPerson: number;
   minGuests: number;
   images: string[];
+  menuItems: string[];
+  additionalInfo: string;
   isActive: boolean;
   manager: mongoose.Types.ObjectId;
   createdAt: Date;
@@ -46,6 +48,17 @@ const packageSchema = new Schema<IPackage>(
     images: {
       type: [String],
       default: [],
+    },
+
+    menuItems: {
+      type: [String],
+      default: [],
+    },
+
+    additionalInfo: {
+      type: String,
+      trim: true,
+      default: '',
     },
 
     isActive: {

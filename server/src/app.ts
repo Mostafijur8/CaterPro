@@ -1,5 +1,6 @@
 import 'dotenv/config';
-import express, { type Request, type Response, type NextFunction } from 'express';
+import './types/express.js';
+import express, { type Request } from 'express';
 import cors from 'cors';
 import connectDB from './config/db.js';
 import packageRoutes from './routes/package.routes.js';
@@ -94,6 +95,6 @@ app.get('/api/db-health', async (_req, res) => {
 });
 
 app.use(notFound);
-app.use(errorHandler as (err: unknown, req: Request, res: Response, next: NextFunction) => void);
+app.use(errorHandler);
 
 export default app;

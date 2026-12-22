@@ -4,11 +4,38 @@ import { getAuth } from '../config/auth.js';
 import { sendError } from '../utils/http.js';
 import { normalizeRole, type AppRole, type AuthUser } from '../utils/roles.js';
 
+function getAlternateCookieHeader(cookieHeader: string | null) {
+  if (!cookieHeader) return null;
+
+  if (cookieHeader.includes('__Secure-better-auth.session_token=')) {
+    return cookieHeader.replace(/__Secure-better-auth\.session_token=/g, 'better-auth.session_token=');
+  }
+
+  if (cookieHeader.includes('better-auth.session_token=')) {
+    return cookieHeader.replace(/(^|;\s*)better-auth\.session_token=/g, '$1__Secure-better-auth.session_token=');
+  }
+
+  return null;
+}
+
 async function resolveAuthUser(req: Request): Promise<AuthUser | null> {
   const auth = await getAuth();
-  const session = await auth.api.getSession({
-    headers: fromNodeHeaders(req.headers),
-  });
+  const headers = fromNodeHeaders(req.headers);
+  let session = await auth.api.getSession({ headers });
+
+  // Better Auth prefixes the session cookie with `__Secure-` when its base URL
+  // uses HTTPS. In local development the cookie may be plain while the shared
+  // env points at the deployed HTTPS URL (or vice-versa), so retry with the
+  // alternate cookie name while keeping the same token and signature.
+  if (!session) {
+    const alternateCookie = getAlternateCookieHeader(headers.get('cookie'));
+
+    if (alternateCookie) {
+      const retryHeaders = new Headers(headers);
+      retryHeaders.set('cookie', alternateCookie);
+      session = await auth.api.getSession({ headers: retryHeaders });
+    }
+  }
 
   if (!session) return null;
 

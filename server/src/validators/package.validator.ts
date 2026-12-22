@@ -34,6 +34,21 @@ const imagesSchema = z
   .array(z.string().trim().url('Each image must be a valid URL').max(1000))
   .max(10, 'A package can have at most 10 images');
 
+const menuItemsSchema = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1, 'Menu item cannot be empty')
+      .max(120, 'Each menu item must be 120 characters or fewer'),
+  )
+  .max(50, 'A package can have at most 50 menu items');
+
+const additionalInfoSchema = z
+  .string()
+  .trim()
+  .max(2000, 'Additional information must be 2000 characters or fewer');
+
 export const createPackageSchema = z.object({
   name: nameSchema,
   description: descriptionSchema,
@@ -41,6 +56,8 @@ export const createPackageSchema = z.object({
   pricePerPerson: priceSchema,
   minGuests: minGuestsSchema,
   images: imagesSchema.optional().default([]),
+  menuItems: menuItemsSchema.optional().default([]),
+  additionalInfo: additionalInfoSchema.optional().default(''),
   isActive: z.boolean().optional().default(true),
   manager: objectIdSchema.optional(),
 });
@@ -53,6 +70,8 @@ export const updatePackageSchema = z
     pricePerPerson: priceSchema.optional(),
     minGuests: minGuestsSchema.optional(),
     images: imagesSchema.optional(),
+    menuItems: menuItemsSchema.optional(),
+    additionalInfo: additionalInfoSchema.optional(),
     isActive: z.boolean().optional(),
     manager: objectIdSchema.optional(),
   })

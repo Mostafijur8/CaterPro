@@ -12,6 +12,8 @@ interface CateringPackage {
   pricePerPerson: number;
   minGuests: number;
   images: string[];
+  menuItems?: string[];
+  additionalInfo?: string;
 }
 
 interface PackageResponse {
@@ -110,6 +112,29 @@ export default function PackageDetailsPage() {
             <h1 className="mt-5 text-3xl font-bold text-gray-900">{item.name}</h1>
 
             <p className="mt-5 leading-7 text-gray-600">{item.description}</p>
+
+            {item.menuItems && item.menuItems.length > 0 && (
+              <div className="mt-8">
+                <h2 className="text-xl font-bold text-gray-900">Included Menu Items</h2>
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {item.menuItems.map((menuItem) => (
+                    <li key={menuItem} className="flex items-start gap-2 text-gray-600">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+                      {menuItem}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {item.additionalInfo && (
+              <div className="mt-8">
+                <h2 className="text-xl font-bold text-gray-900">Additional Information</h2>
+                <p className="mt-2 whitespace-pre-line leading-7 text-gray-600">
+                  {item.additionalInfo}
+                </p>
+              </div>
+            )}
 
             <div className="mt-8 rounded-xl bg-orange-50 p-5">
               <p className="text-sm text-gray-600">Price Per Person</p>

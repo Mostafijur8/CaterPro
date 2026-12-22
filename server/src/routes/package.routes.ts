@@ -1,20 +1,24 @@
 import { Router } from 'express';
 import {
   createPackage,
+  deletePackage,
   getPackageById,
   getPackages,
+  updatePackage,
 } from '../controllers/package.controller.js';
+import { optionalAuth, requireAuth, requireRole } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
-// List active catering packages
-router.get('/', getPackages);
+// Public listing with search, filter, sort and pagination
+router.get('/', optionalAuth, getPackages);
 
-// Get a single catering package by ID
-router.get('/:id', getPackageById);
+// Public package details
+router.get('/:id', optionalAuth, getPackageById);
 
-// Create a new catering package
-router.post('/', createPackage);
+// Manager/Admin package management
+router.post('/', requireAuth, requireRole('MANAGER', 'ADMIN'), createPackage);
+router.patch('/:id', requireAuth, requireRole('MANAGER', 'ADMIN'), updatePackage);
+router.delete('/:id', requireAuth, requireRole('MANAGER', 'ADMIN'), deletePackage);
 
 export default router;
-

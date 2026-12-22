@@ -1,0 +1,377 @@
+import { Request, Response } from 'express';
+import mongoose from 'mongoose';
+import User from '../models/user.model.js';
+import Package from '../models/package.model.js';
+import Booking, { BOOKING_STATUSES } from '../models/booking.model.js';
+import Payment from '../models/payment.model.js';
+import Review from '../models/review.model.js';
+import ContactMessage from '../models/contactMessage.model.js';
+import {
+  AppError,
+  asyncHandler,
+  buildPagination,
+  escapeRegex,
+  getParam,
+  getQueryString,
+  isValidObjectId,
+  parsePagination,
+  sendSuccess,
+  validate,
+} from '../utils/http.js';
+import { normalizeRole } from '../utils/roles.js';
+import { updateUserRoleSchema } from '../validators/admin.validator.js';
+
+const USER_PUBLIC_FIELDS = '_id name email role phone address image emailVerified createdAt updatedAt';
+
+function serializeUser(user: Record<string, unknown>) {
+  return {
+    ...user,
+    id: String(user._id),
+  };
+}
+
+export const listUsers = asyncHandler(async (req: Request, res: Response) => {
+  const { page, limit } = parsePagination(req.query, { page: 1, limit: 10 });
+  const search = (getQueryString(req.query.search) ?? '').trim().slice(0, 100);
+  const roleQuery = (getQueryString(req.query.role) ?? '').trim();
+
+  const filter: Record<string, unknown> = {};
+
+  if (roleQuery) {
+    filter.role = normalizeRole(roleQuery);
+  }
+
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), 'i');
+    filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
+  }
+
+  const [users, total] = await Promise.all([
+    User.find(filter)
+      .select(USER_PUBLIC_FIELDS)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    User.countDocuments(filter),
+  ]);
+
+  return sendSuccess(
+    res,
+    users.map((user) => serializeUser(user as unknown as Record<string, unknown>)),
+    { pagination: buildPagination(page, limit, total) },
+  );
+});
+
+export const getUserById = asyncHandler(async (req: Request, res: Response) => {
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'User not found');
+  }
+
+  const user = await User.findById(id).select(USER_PUBLIC_FIELDS).lean();
+
+  if (!user) {
+    throw new AppError(404, 'User not found');
+  }
+
+  const userId = new mongoose.Types.ObjectId(id);
+
+  const [bookingCount, paidAggregation] = await Promise.all([
+    Booking.countDocuments({ customerId: userId }),
+    Payment.aggregate([
+      { $match: { customerId: userId, paymentStatus: 'Paid' } },
+      { $group: { _id: null, totalPaid: { $sum: '$amount' }, paymentCount: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const paid = paidAggregation[0];
+
+  return sendSuccess(res, {
+    ...serializeUser(user as unknown as Record<string, unknown>),
+    stats: {
+      bookingsAsCustomer: bookingCount,
+      successfulPayments: paid?.paymentCount ?? 0,
+      totalPaid: paid?.totalPaid ?? 0,
+    },
+  });
+});
+
+export const updateUserRole = asyncHandler(async (req: Request, res: Response) => {
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'User not found');
+  }
+
+  const { role } = validate(updateUserRoleSchema, req.body);
+  const user = await User.findById(id);
+
+  if (!user) {
+    throw new AppError(404, 'User not found');
+  }
+
+  if (String(user._id) === req.user!.id) {
+    throw new AppError(400, 'You cannot change your own role');
+  }
+
+  const currentRole = normalizeRole(user.role);
+
+  if (currentRole === 'ADMIN' && role !== 'ADMIN') {
+    const adminCount = await User.countDocuments({ role: 'ADMIN' });
+
+    if (adminCount <= 1) {
+      throw new AppError(400, 'Cannot demote the last admin user');
+    }
+  }
+
+  if (currentRole !== role) {
+    user.role = role;
+    await user.save();
+  }
+
+  const safeUser = await User.findById(user._id).select(USER_PUBLIC_FIELDS).lean();
+
+  return sendSuccess(
+    res,
+    serializeUser(safeUser as unknown as Record<string, unknown>),
+    { message: 'User role updated successfully' },
+  );
+});
+
+export const deleteUser = asyncHandler(async (req: Request, res: Response) => {
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'User not found');
+  }
+
+  const user = await User.findById(id).select('_id role');
+
+  if (!user) {
+    throw new AppError(404, 'User not found');
+  }
+
+  if (String(user._id) === req.user!.id) {
+    throw new AppError(400, 'You cannot delete your own account');
+  }
+
+  if (normalizeRole(user.role) === 'ADMIN') {
+    const adminCount = await User.countDocuments({ role: 'ADMIN' });
+
+    if (adminCount <= 1) {
+      throw new AppError(400, 'Cannot delete the last admin user');
+    }
+  }
+
+  const userId = new mongoose.Types.ObjectId(id);
+
+  const [hasBookings, hasPayments, hasPackages] = await Promise.all([
+    Booking.exists({ $or: [{ customerId: userId }, { managerId: userId }] }),
+    Payment.exists({ $or: [{ customerId: userId }, { managerId: userId }] }),
+    Package.exists({ manager: userId }),
+  ]);
+
+  if (hasBookings || hasPayments || hasPackages) {
+    throw new AppError(
+      409,
+      'Cannot delete a user who has existing bookings, payments, or packages',
+    );
+  }
+
+  const db = mongoose.connection.db;
+
+  if (!db) {
+    throw new AppError(500, 'Database connection is not ready');
+  }
+
+  await Promise.all([
+    Review.deleteMany({ userId }),
+    db.collection('session').deleteMany({ userId: { $in: [id, userId] } }),
+    db.collection('account').deleteMany({ userId: { $in: [id, userId] } }),
+    user.deleteOne(),
+  ]);
+
+  return sendSuccess(res, { _id: id }, { message: 'User deleted successfully' });
+});
+
+export const getDashboardStats = asyncHandler(async (_req: Request, res: Response) => {
+  const [
+    usersByRole,
+    totalPackages,
+    activePackages,
+    bookingsByStatus,
+    paidPayments,
+    pendingPayments,
+    reviewSummary,
+    contactsByStatus,
+  ] = await Promise.all([
+    User.aggregate([{ $group: { _id: '$role', count: { $sum: 1 } } }]),
+    Package.countDocuments(),
+    Package.countDocuments({ isActive: true }),
+    Booking.aggregate([{ $group: { _id: '$bookingStatus', count: { $sum: 1 } } }]),
+    Payment.aggregate([
+      { $match: { paymentStatus: 'Paid' } },
+      {
+        $group: {
+          _id: null,
+          totalRevenue: { $sum: '$amount' },
+          count: { $sum: 1 },
+        },
+      },
+    ]),
+    Payment.aggregate([
+      { $match: { paymentStatus: 'Pending' } },
+      {
+        $group: {
+          _id: null,
+          pendingAmount: { $sum: '$amount' },
+          count: { $sum: 1 },
+        },
+      },
+    ]),
+    Review.aggregate([
+      {
+        $group: {
+          _id: null,
+          totalReviews: { $sum: 1 },
+          averageRating: { $avg: '$rating' },
+        },
+      },
+    ]),
+    ContactMessage.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+  ]);
+
+  const roleCounts = { CUSTOMER: 0, MANAGER: 0, ADMIN: 0 };
+
+  for (const row of usersByRole) {
+    const role = normalizeRole(row._id);
+    roleCounts[role] += row.count;
+  }
+
+  const bookingCounts: Record<string, number> = {};
+  for (const status of BOOKING_STATUSES) bookingCounts[status] = 0;
+  for (const row of bookingsByStatus) bookingCounts[row._id] = row.count;
+
+  const contactCounts: Record<string, number> = {};
+  for (const row of contactsByStatus) contactCounts[row._id] = row.count;
+
+  const paid = paidPayments[0];
+  const pending = pendingPayments[0];
+  const reviews = reviewSummary[0];
+
+  return sendSuccess(res, {
+    users: {
+      total: roleCounts.CUSTOMER + roleCounts.MANAGER + roleCounts.ADMIN,
+      customers: roleCounts.CUSTOMER,
+      managers: roleCounts.MANAGER,
+      admins: roleCounts.ADMIN,
+    },
+    packages: {
+      total: totalPackages,
+      active: activePackages,
+      inactive: Math.max(0, totalPackages - activePackages),
+    },
+    bookings: {
+      total: Object.values(bookingCounts).reduce((sum, value) => sum + value, 0),
+      pending: bookingCounts.Pending ?? 0,
+      confirmed: bookingCounts.Confirmed ?? 0,
+      completed: bookingCounts.Completed ?? 0,
+      rejected: bookingCounts.Rejected ?? 0,
+      cancelled: bookingCounts.Cancelled ?? 0,
+    },
+    payments: {
+      totalRevenue: paid?.totalRevenue ?? 0,
+      paidTransactions: paid?.count ?? 0,
+      pendingAmount: pending?.pendingAmount ?? 0,
+      pendingTransactions: pending?.count ?? 0,
+    },
+    reviews: {
+      total: reviews?.totalReviews ?? 0,
+      averageRating: reviews ? Math.round(reviews.averageRating * 10) / 10 : 0,
+    },
+    contactMessages: {
+      total: Object.values(contactCounts).reduce((sum, value) => sum + value, 0),
+      new: contactCounts.New ?? 0,
+      read: contactCounts.Read ?? 0,
+      replied: contactCounts.Replied ?? 0,
+      archived: contactCounts.Archived ?? 0,
+    },
+  });
+});
+
+export const getRevenue = asyncHandler(async (_req: Request, res: Response) => {
+  const [totals, monthly, byMethod] = await Promise.all([
+    Payment.aggregate([
+      { $match: { paymentStatus: 'Paid' } },
+      {
+        $group: {
+          _id: null,
+          totalRevenue: { $sum: '$amount' },
+          totalTransactions: { $sum: 1 },
+        },
+      },
+    ]),
+    Payment.aggregate([
+      { $match: { paymentStatus: 'Paid' } },
+      {
+        $group: {
+          _id: {
+            $dateToString: {
+              format: '%Y-%m',
+              date: { $ifNull: ['$paidAt', '$createdAt'] },
+            },
+          },
+          revenue: { $sum: '$amount' },
+          transactions: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]),
+    Payment.aggregate([
+      { $match: { paymentStatus: 'Paid' } },
+      {
+        $group: {
+          _id: '$paymentMethod',
+          revenue: { $sum: '$amount' },
+          transactions: { $sum: 1 },
+        },
+      },
+      { $sort: { revenue: -1 } },
+    ]),
+  ]);
+
+  const total = totals[0];
+
+  return sendSuccess(res, {
+    totalRevenue: total?.totalRevenue ?? 0,
+    totalPaidTransactions: total?.totalTransactions ?? 0,
+    monthly: monthly.map((row) => ({
+      month: row._id,
+      revenue: row.revenue,
+      transactions: row.transactions,
+    })),
+    byMethod: byMethod.map((row) => ({
+      paymentMethod: row._id,
+      revenue: row.revenue,
+      transactions: row.transactions,
+    })),
+  });
+});
+
+export const getRecentBookings = asyncHandler(async (req: Request, res: Response) => {
+  const rawLimit = getQueryString(req.query.limit);
+  const parsedLimit = rawLimit === undefined ? 5 : Number(rawLimit);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 50) : 5;
+
+  const bookings = await Booking.find()
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .populate('customerId', 'name email phone')
+    .populate('managerId', 'name email phone')
+    .populate('packageId', 'name category pricePerPerson images')
+    .lean();
+
+  return sendSuccess(res, bookings, { extra: { limit } });
+});

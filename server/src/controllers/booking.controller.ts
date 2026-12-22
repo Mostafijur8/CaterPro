@@ -1,0 +1,433 @@
+import { Request, Response } from 'express';
+import mongoose from 'mongoose';
+import Booking, { type BookingStatus } from '../models/booking.model.js';
+import Package from '../models/package.model.js';
+import Payment from '../models/payment.model.js';
+import {
+  AppError,
+  asyncHandler,
+  buildPagination,
+  getParam,
+  getQueryString,
+  isValidObjectId,
+  parsePagination,
+  sendSuccess,
+  validate,
+} from '../utils/http.js';
+import { normalizeRole } from '../utils/roles.js';
+import {
+  createBookingSchema,
+  updateBookingSchema,
+  updateBookingStatusSchema,
+} from '../validators/booking.validator.js';
+import { BOOKING_STATUSES } from '../models/booking.model.js';
+
+const BOOKING_POPULATE = [
+  {
+    path: 'packageId',
+    select: 'name description category pricePerPerson minGuests images isActive',
+  },
+  { path: 'customerId', select: 'name email phone' },
+  { path: 'managerId', select: 'name email phone' },
+];
+
+const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
+  Pending: ['Confirmed', 'Rejected', 'Cancelled'],
+  Confirmed: ['Completed', 'Cancelled'],
+  Completed: [],
+  Rejected: [],
+  Cancelled: [],
+};
+
+function refId(value: unknown): string {
+  if (value && typeof value === 'object' && '_id' in value) {
+    return String((value as { _id: unknown })._id);
+  }
+
+  return String(value);
+}
+
+function canManageBooking(booking: { managerId: unknown }, user: { id: string; role: string }) {
+  const role = normalizeRole(user.role);
+
+  if (role === 'ADMIN') return true;
+  if (role === 'MANAGER') return refId(booking.managerId) === user.id;
+
+  return false;
+}
+
+async function applyStatusTransition(booking: InstanceType<typeof Booking>, nextStatus: BookingStatus) {
+  const currentStatus = booking.bookingStatus;
+
+  if (nextStatus === currentStatus) return;
+
+  if (!ALLOWED_TRANSITIONS[currentStatus].includes(nextStatus)) {
+    throw new AppError(
+      400,
+      `Cannot change booking status from ${currentStatus} to ${nextStatus}`,
+    );
+  }
+
+  booking.bookingStatus = nextStatus;
+  await booking.save();
+}
+
+export const createBooking = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  const data = validate(createBookingSchema, req.body);
+
+  const cateringPackage = await Package.findOne({
+    _id: data.packageId,
+    isActive: true,
+  });
+
+  if (!cateringPackage) {
+    throw new AppError(404, 'Package not found or is not available for booking');
+  }
+
+  if (data.guestCount < cateringPackage.minGuests) {
+    throw new AppError(
+      400,
+      `Minimum ${cateringPackage.minGuests} guests are required for this package`,
+    );
+  }
+
+  const totalAmount = cateringPackage.pricePerPerson * data.guestCount;
+
+  const booking = await Booking.create({
+    customerId: new mongoose.Types.ObjectId(user.id),
+    managerId: cateringPackage.manager,
+    packageId: cateringPackage._id,
+    packageSnapshot: {
+      name: cateringPackage.name,
+      description: cateringPackage.description,
+      category: cateringPackage.category,
+      pricePerPerson: cateringPackage.pricePerPerson,
+      minGuests: cateringPackage.minGuests,
+      images: cateringPackage.images ?? [],
+    },
+    eventType: data.eventType,
+    eventDate: data.eventDate,
+    eventLocation: data.eventLocation,
+    guestCount: data.guestCount,
+    specialRequirements: data.specialRequirements,
+    pricePerPerson: cateringPackage.pricePerPerson,
+    totalAmount,
+    bookingStatus: 'Pending',
+    paymentStatus: 'Pending',
+  });
+
+  await booking.populate(BOOKING_POPULATE);
+
+  return sendSuccess(res, booking, {
+    statusCode: 201,
+    message: 'Booking created successfully',
+  });
+});
+
+export const getMyBookings = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  const { page, limit } = parsePagination(req.query, { page: 1, limit: 10 });
+  const status = (getQueryString(req.query.status) ?? '').trim();
+
+  if (status && !BOOKING_STATUSES.includes(status as BookingStatus)) {
+    throw new AppError(400, `Status must be one of: ${BOOKING_STATUSES.join(', ')}`);
+  }
+
+  const filter: Record<string, unknown> = {
+    customerId: new mongoose.Types.ObjectId(user.id),
+  };
+
+  if (status) filter.bookingStatus = status;
+
+  const [bookings, total] = await Promise.all([
+    Booking.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate(BOOKING_POPULATE)
+      .lean(),
+    Booking.countDocuments(filter),
+  ]);
+
+  return sendSuccess(res, bookings, {
+    pagination: buildPagination(page, limit, total),
+  });
+});
+
+export const getManagerBookings = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  const role = normalizeRole(user.role);
+  const { page, limit } = parsePagination(req.query, { page: 1, limit: 10 });
+  const status = (getQueryString(req.query.status) ?? '').trim();
+  const managerIdQuery = getQueryString(req.query.managerId);
+
+  if (status && !BOOKING_STATUSES.includes(status as BookingStatus)) {
+    throw new AppError(400, `Status must be one of: ${BOOKING_STATUSES.join(', ')}`);
+  }
+
+  const filter: Record<string, unknown> = {};
+
+  if (role === 'ADMIN') {
+    if (managerIdQuery) {
+      if (!isValidObjectId(managerIdQuery)) {
+        throw new AppError(400, 'Invalid managerId');
+      }
+      filter.managerId = new mongoose.Types.ObjectId(managerIdQuery);
+    }
+  } else {
+    filter.managerId = new mongoose.Types.ObjectId(user.id);
+  }
+
+  if (status) filter.bookingStatus = status;
+
+  const [bookings, total] = await Promise.all([
+    Booking.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate(BOOKING_POPULATE)
+      .lean(),
+    Booking.countDocuments(filter),
+  ]);
+
+  return sendSuccess(res, bookings, {
+    pagination: buildPagination(page, limit, total),
+  });
+});
+
+export const getBookingById = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const booking = await Booking.findById(id);
+
+  if (!booking) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const role = normalizeRole(user.role);
+  const isCustomer = refId(booking.customerId) === user.id;
+  const isManager = canManageBooking(booking, user);
+
+  if (role !== 'ADMIN' && !isCustomer && !isManager) {
+    throw new AppError(403, 'You do not have access to this booking');
+  }
+
+  await booking.populate(BOOKING_POPULATE);
+
+  return sendSuccess(res, booking);
+});
+
+export const updateBooking = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const booking = await Booking.findById(id);
+
+  if (!booking) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const role = normalizeRole(user.role);
+  const isCustomer = refId(booking.customerId) === user.id;
+
+  if (role !== 'ADMIN' && !isCustomer) {
+    throw new AppError(403, 'You can only update your own bookings');
+  }
+
+  if (booking.bookingStatus !== 'Pending') {
+    throw new AppError(400, 'Only pending bookings can be modified');
+  }
+
+  const data = validate(updateBookingSchema, req.body);
+
+  if (data.guestCount !== undefined && data.guestCount < booking.packageSnapshot.minGuests) {
+    throw new AppError(
+      400,
+      `Minimum ${booking.packageSnapshot.minGuests} guests are required for this package`,
+    );
+  }
+
+  if (data.eventType !== undefined) booking.eventType = data.eventType;
+  if (data.eventDate !== undefined) booking.eventDate = data.eventDate;
+  if (data.eventLocation !== undefined) booking.eventLocation = data.eventLocation;
+  if (data.specialRequirements !== undefined) booking.specialRequirements = data.specialRequirements;
+
+  if (data.guestCount !== undefined) {
+    booking.guestCount = data.guestCount;
+    booking.totalAmount = booking.pricePerPerson * data.guestCount;
+  }
+
+  await booking.save();
+  await booking.populate(BOOKING_POPULATE);
+
+  return sendSuccess(res, booking, { message: 'Booking updated successfully' });
+});
+
+export const updateBookingStatus = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const booking = await Booking.findById(id);
+
+  if (!booking) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  if (!canManageBooking(booking, user)) {
+    throw new AppError(403, 'You do not have permission to update this booking');
+  }
+
+  const { bookingStatus } = validate(updateBookingStatusSchema, req.body);
+  await applyStatusTransition(booking, bookingStatus as BookingStatus);
+  await booking.populate(BOOKING_POPULATE);
+
+  return sendSuccess(res, booking, { message: 'Booking status updated successfully' });
+});
+
+export const acceptBooking = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const booking = await Booking.findById(id);
+
+  if (!booking) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  if (!canManageBooking(booking, user)) {
+    throw new AppError(403, 'You do not have permission to accept this booking');
+  }
+
+  await applyStatusTransition(booking, 'Confirmed');
+  await booking.populate(BOOKING_POPULATE);
+
+  return sendSuccess(res, booking, { message: 'Booking accepted successfully' });
+});
+
+export const rejectBooking = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const booking = await Booking.findById(id);
+
+  if (!booking) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  if (!canManageBooking(booking, user)) {
+    throw new AppError(403, 'You do not have permission to reject this booking');
+  }
+
+  await applyStatusTransition(booking, 'Rejected');
+  await booking.populate(BOOKING_POPULATE);
+
+  return sendSuccess(res, booking, { message: 'Booking rejected successfully' });
+});
+
+export const cancelBooking = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const booking = await Booking.findById(id);
+
+  if (!booking) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const role = normalizeRole(user.role);
+  const isCustomer = refId(booking.customerId) === user.id;
+  const isManager = canManageBooking(booking, user);
+
+  if (role !== 'ADMIN' && !isCustomer && !isManager) {
+    throw new AppError(403, 'You do not have permission to cancel this booking');
+  }
+
+  if (!['Pending', 'Confirmed'].includes(booking.bookingStatus)) {
+    throw new AppError(400, `Bookings with status ${booking.bookingStatus} cannot be cancelled`);
+  }
+
+  if (booking.paymentStatus === 'Paid') {
+    throw new AppError(400, 'Paid bookings cannot be cancelled');
+  }
+
+  await applyStatusTransition(booking, 'Cancelled');
+  await booking.populate(BOOKING_POPULATE);
+
+  return sendSuccess(res, booking, { message: 'Booking cancelled successfully' });
+});
+
+export const deleteBooking = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const booking = await Booking.findById(id);
+
+  if (!booking) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const role = normalizeRole(user.role);
+  const isCustomer = refId(booking.customerId) === user.id;
+
+  if (role !== 'ADMIN' && !isCustomer) {
+    throw new AppError(403, 'You can only delete your own bookings');
+  }
+
+  if (booking.paymentStatus === 'Paid') {
+    throw new AppError(409, 'Paid bookings cannot be deleted');
+  }
+
+  if (
+    role !== 'ADMIN' &&
+    !['Pending', 'Rejected', 'Cancelled'].includes(booking.bookingStatus)
+  ) {
+    throw new AppError(
+      400,
+      'Only pending, rejected, or cancelled bookings can be deleted by customers',
+    );
+  }
+
+  await Promise.all([
+    Payment.deleteMany({
+      bookingId: booking._id,
+      paymentStatus: { $ne: 'Paid' },
+    }),
+    booking.deleteOne(),
+  ]);
+
+  return sendSuccess(
+    res,
+    { _id: booking._id },
+    { message: 'Booking deleted successfully' },
+  );
+});

@@ -1,14 +1,68 @@
-import express from 'express';
+import 'dotenv/config';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import cors from 'cors';
 import connectDB from './config/db.js';
 import packageRoutes from './routes/package.routes.js';
+import bookingRoutes from './routes/booking.routes.js';
+import paymentRoutes from './routes/payment.routes.js';
+import reviewRoutes, { packageReviewRouter } from './routes/review.routes.js';
+import contactRoutes from './routes/contact.routes.js';
+import adminRoutes from './routes/admin.routes.js';
+import { errorHandler, notFound } from './middleware/error.middleware.js';
 
 const app = express();
 
+function getAllowedOrigins() {
+  const configured = [
+    process.env.CLIENT_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.BETTER_AUTH_URL,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined,
+    'http://localhost:3000',
+  ].filter(Boolean) as string[];
+
+  return new Set(
+    configured
+      .flatMap((value) => value.split(','))
+      .map((value) => value.trim().replace(/\/$/, ''))
+      .filter(Boolean),
+  );
+}
+
 // Middlewares
-app.use(cors());
-app.use(express.json());
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+
+      const normalizedOrigin = origin.replace(/\/$/, '');
+      return callback(null, getAllowedOrigins().has(normalizedOrigin));
+    },
+    credentials: true,
+  }),
+);
+
+app.use(
+  express.json({
+    limit: '1mb',
+    verify: (req, _res, buf) => {
+      (req as Request).rawBody = buf;
+    },
+  }),
+);
+
+// Routes
+app.use('/api/packages/:packageId/reviews', packageReviewRouter);
 app.use('/api/packages', packageRoutes);
+app.use('/api/bookings', bookingRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/contact', contactRoutes);
+app.use('/api/contact-messages', contactRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Health Check API
 app.get('/api/health', (_req, res) => {
@@ -38,5 +92,8 @@ app.get('/api/db-health', async (_req, res) => {
     });
   }
 });
+
+app.use(notFound);
+app.use(errorHandler as (err: unknown, req: Request, res: Response, next: NextFunction) => void);
 
 export default app;

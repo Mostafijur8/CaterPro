@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useState } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import { useToast } from '@/app/components/ToastProvider';
 
 interface PackageRecord {
   _id: string;
@@ -55,6 +56,7 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<ApiRe
 }
 
 export default function ManagePackages() {
+  const { toast } = useToast();
   const [packages, setPackages] = useState<PackageRecord[]>([]);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
@@ -119,14 +121,31 @@ export default function ManagePackages() {
     setNotice('');
 
     try {
-      await apiRequest<PackageRecord>(`/api/packages/${item._id}`, {
+      const nextActive = !item.isActive;
+      const result = await apiRequest<PackageRecord>(`/api/packages/${item._id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ isActive: !item.isActive }),
+        body: JSON.stringify({ isActive: nextActive }),
       });
-      setNotice(`Package ${item.isActive ? 'hidden' : 'published'} successfully.`);
-      await loadPackages();
+      setPackages((current) => {
+        const updated = current.map((pkg) =>
+          pkg._id === item._id
+            ? { ...pkg, ...result.data, isActive: nextActive }
+            : pkg,
+        );
+
+        if (visibility === 'active') {
+          return updated.filter((pkg) => pkg.isActive);
+        }
+        if (visibility === 'inactive') {
+          return updated.filter((pkg) => !pkg.isActive);
+        }
+        return updated;
+      });
+      setNotice(`Package ${nextActive ? 'published' : 'hidden'} successfully.`);
+      toast(`Package ${nextActive ? 'published' : 'hidden'} successfully.`);
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : 'Failed to update visibility');
+      toast(actionError instanceof Error ? actionError.message : 'Failed to update visibility', 'error');
     } finally {
       setBusyId('');
     }
@@ -145,9 +164,11 @@ export default function ManagePackages() {
         { method: 'DELETE' },
       );
       setNotice(result.message || 'Package removed successfully.');
-      await loadPackages();
+      toast(result.message || 'Package removed successfully.');
+      setPackages((current) => current.filter((pkg) => pkg._id !== item._id));
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : 'Failed to remove package');
+      toast(actionError instanceof Error ? actionError.message : 'Failed to remove package', 'error');
     } finally {
       setBusyId('');
     }
@@ -173,15 +194,21 @@ export default function ManagePackages() {
     };
 
     try {
-      await apiRequest<PackageRecord>(`/api/packages/${editing._id}`, {
+      const result = await apiRequest<PackageRecord>(`/api/packages/${editing._id}`, {
         method: 'PATCH',
         body: JSON.stringify(body),
       });
+      setPackages((current) =>
+        current.map((pkg) =>
+          pkg._id === editing._id ? { ...pkg, ...result.data } : pkg,
+        ),
+      );
       setNotice('Package information updated successfully.');
+      toast('Package information updated successfully.');
       setEditing(null);
-      await loadPackages();
     } catch (actionError) {
       setFormError(actionError instanceof Error ? actionError.message : 'Failed to update package');
+      toast(actionError instanceof Error ? actionError.message : 'Failed to update package', 'error');
     } finally {
       setBusyId('');
     }

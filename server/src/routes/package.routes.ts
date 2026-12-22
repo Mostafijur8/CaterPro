@@ -17,3 +17,4 @@ router.get('/:id', getPackageById);
 router.post('/', createPackage);
 
 export default router;
+

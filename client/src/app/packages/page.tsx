@@ -261,49 +261,55 @@ export default function PackagesPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-7 lg:grid-cols-3">
                 {visiblePackages.map((item) => (
                   <article
                     key={item._id}
-                    className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                    className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:rounded-2xl"
                   >
                     {item.images?.[0] ? (
                       <img
                         src={item.images[0]}
                         alt={item.name}
-                        className="h-52 w-full object-cover"
+                        className="h-28 w-full object-cover sm:h-52"
                       />
                     ) : (
-                      <div className="flex h-52 items-center justify-center bg-gray-100 text-gray-400">
+                      <div className="flex h-28 items-center justify-center bg-gray-100 px-2 text-center text-xs text-gray-400 sm:h-52 sm:text-base">
                         No Image Available
                       </div>
                     )}
 
-                    <div className="flex flex-1 flex-col p-5">
-                      <span className="w-fit rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-600">
+                    <div className="flex flex-1 flex-col p-3 sm:p-5">
+                      <span className="w-fit max-w-full truncate rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-600 sm:px-3 sm:py-1 sm:text-xs">
                         {item.category}
                       </span>
 
-                      <h2 className="mt-4 text-xl font-bold text-gray-900">{item.name}</h2>
+                      <h2 className="mt-2 break-words text-sm font-bold leading-snug text-gray-900 sm:mt-4 sm:text-xl">
+                        {item.name}
+                      </h2>
 
-                      <p className="mt-2 line-clamp-3 text-sm text-gray-600">
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-gray-600 sm:mt-2 sm:line-clamp-3 sm:text-sm">
                         {item.description}
                       </p>
 
-                      <div className="mt-5 flex items-center justify-between border-t pt-4">
+                      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-1 border-t pt-3 sm:mt-5 sm:items-center sm:pt-4">
                         <div>
-                          <p className="text-xs text-gray-500">Price per person</p>
-                          <p className="text-xl font-bold text-orange-600">
+                          <p className="text-[10px] text-gray-500 sm:text-xs">
+                            Price per person
+                          </p>
+                          <p className="text-base font-bold text-orange-600 sm:text-xl">
                             ৳{item.pricePerPerson}
                           </p>
                         </div>
 
-                        <p className="text-sm text-gray-500">Min. {item.minGuests} guests</p>
+                        <p className="text-[10px] text-gray-500 sm:text-sm">
+                          Min. {item.minGuests} guests
+                        </p>
                       </div>
 
                       <Link
                         href={`/packages/${item._id}`}
-                        className="mt-5 block w-full rounded-lg bg-orange-600 px-4 py-3 text-center font-semibold text-white transition hover:bg-orange-700"
+                        className="mt-3 block w-full rounded-lg bg-orange-600 px-2 py-2 text-center text-xs font-semibold text-white transition hover:bg-orange-700 sm:mt-5 sm:px-4 sm:py-3 sm:text-base"
                       >
                         View Details
                       </Link>

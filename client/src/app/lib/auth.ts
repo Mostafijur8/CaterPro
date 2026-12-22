@@ -13,11 +13,18 @@ import { getMongoClient } from './mongodb';
 async function createAuth() {
   const client = await getMongoClient();
   const db = client.db();
+  const appUrl = (
+    process.env.BETTER_AUTH_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    'http://localhost:3000'
+  ).replace(/\/$/, '');
 
   return betterAuth({
     database: mongodbAdapter(db, {
       client,
     }),
+    baseURL: appUrl,
+    trustedOrigins: [appUrl],
 
     emailAndPassword: {
       enabled: true,

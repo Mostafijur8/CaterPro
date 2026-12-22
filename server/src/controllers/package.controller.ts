@@ -1,5 +1,63 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
+import connectDB from '../config/db.js';
 import Package from '../models/package.model.js';
+
+export const getPackages = async (_req: Request, res: Response) => {
+  try {
+    await connectDB();
+
+    const packages = await Package.find({ isActive: true }).sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      data: packages,
+    });
+  } catch (error) {
+    console.error('Get packages error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch packages',
+    });
+  }
+};
+
+export const getPackageById = async (req: Request, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({
+        success: false,
+        message: 'Package not found',
+      });
+    }
+
+    await connectDB();
+
+    const cateringPackage = await Package.findById(id);
+
+    if (!cateringPackage) {
+      return res.status(404).json({
+        success: false,
+        message: 'Package not found',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: cateringPackage,
+    });
+  } catch (error) {
+    console.error('Get package error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch package',
+    });
+  }
+};
 
 export const createPackage = async (req: Request, res: Response) => {
   try {
@@ -18,6 +76,8 @@ export const createPackage = async (req: Request, res: Response) => {
         message: 'All required fields must be provided',
       });
     }
+
+    await connectDB();
 
     // Create package
     const newPackage = await Package.create({

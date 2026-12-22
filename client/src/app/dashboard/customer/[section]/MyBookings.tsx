@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import DashboardIcon from '@/app/components/dashboard/icons';
 
 interface BookingRecord {
@@ -46,6 +47,7 @@ export default function MyBookings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [details, setDetails] = useState<BookingRecord | null>(null);
+  const [busyId, setBusyId] = useState('');
 
   const loadBookings = async () => {
     setLoading(true);
@@ -77,6 +79,24 @@ export default function MyBookings() {
       setDetails(result.data);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Failed to load booking details');
+    }
+  };
+
+  const cancelBooking = async (booking: BookingRecord) => {
+    if (!window.confirm('Cancel this pending booking request?')) return;
+
+    setBusyId(booking._id);
+    setError('');
+
+    try {
+      await apiRequest<BookingRecord>(`/api/bookings/${booking._id}/cancel`, {
+        method: 'PATCH',
+      });
+      await loadBookings();
+    } catch (cancelError) {
+      setError(cancelError instanceof Error ? cancelError.message : 'Could not cancel booking');
+    } finally {
+      setBusyId('');
     }
   };
 
@@ -185,13 +205,24 @@ export default function MyBookings() {
                       </span>
                     </td>
                     <td className="px-5 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => void viewDetails(booking)}
-                        className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700"
-                      >
-                        View
-                      </button>
+                      <div className="flex justify-end gap-2">
+                        <Link
+                          href={`/dashboard/customer/bookings/${booking._id}`}
+                          className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700"
+                        >
+                          View
+                        </Link>
+                        {booking.bookingStatus === 'Pending' && (
+                          <button
+                            type="button"
+                            disabled={busyId === booking._id}
+                            onClick={() => void cancelBooking(booking)}
+                            className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 disabled:opacity-50"
+                          >
+                            Cancel
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

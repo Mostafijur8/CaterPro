@@ -56,6 +56,14 @@ const nextConfig: NextConfig = {
         source: "/api/manager-applications/:path*",
         destination: `${apiUrl}/api/manager-applications/:path*`,
       },
+      {
+        source: "/api/payments",
+        destination: `${apiUrl}/api/payments`,
+      },
+      {
+        source: "/api/payments/:path*",
+        destination: `${apiUrl}/api/payments/:path*`,
+      },
     ];
   },
 };

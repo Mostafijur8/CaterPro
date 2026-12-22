@@ -4,6 +4,8 @@ import { requireDashboardRole } from '@/app/lib/dashboard-auth';
 import { getDashboardNav } from '@/app/lib/dashboard-nav';
 import MyBookings from './MyBookings';
 import ExplorePackages from './ExplorePackages';
+import CustomerProfile from './CustomerProfile';
+import CustomerPayments from './CustomerPayments';
 
 export default async function CustomerDashboardSectionPage({
   params,
@@ -24,6 +26,14 @@ export default async function CustomerDashboardSectionPage({
 
   if (section === 'packages') {
     return <ExplorePackages />;
+  }
+
+  if (section === 'profile') {
+    return <CustomerProfile />;
+  }
+
+  if (section === 'payments') {
+    return <CustomerPayments />;
   }
 
   return (

@@ -9,6 +9,9 @@ export interface IUser extends Document {
   phone?: string;
   address?: string;
   isActive: boolean;
+  businessName?: string;
+  businessDescription?: string;
+  businessImage?: string;
   managerApplication?: {
     status: 'Pending' | 'Approved' | 'Rejected';
     businessName: string;
@@ -63,6 +66,9 @@ const userSchema = new Schema<IUser>(
       type: Boolean,
       default: true,
     },
+    businessName: { type: String, trim: true, default: '' },
+    businessDescription: { type: String, trim: true, default: '' },
+    businessImage: { type: String, trim: true, default: '' },
     managerApplication: {
       type: {
         status: {

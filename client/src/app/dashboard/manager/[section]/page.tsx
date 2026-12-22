@@ -3,6 +3,9 @@ import DashboardPlaceholder from '@/app/components/dashboard/DashboardPlaceholde
 import { requireDashboardRole } from '@/app/lib/dashboard-auth';
 import { getDashboardNav } from '@/app/lib/dashboard-nav';
 import ManageBookingRequests from './ManageBookingRequests';
+import ManagerEvents from './ManagerEvents';
+import ManagerPayments from './ManagerPayments';
+import ManagerProfile from './ManagerProfile';
 
 export default async function ManagerDashboardSectionPage({
   params,
@@ -19,6 +22,18 @@ export default async function ManagerDashboardSectionPage({
 
   if (section === 'bookings') {
     return <ManageBookingRequests />;
+  }
+
+  if (section === 'events') {
+    return <ManagerEvents />;
+  }
+
+  if (section === 'payments') {
+    return <ManagerPayments />;
+  }
+
+  if (section === 'profile') {
+    return <ManagerProfile />;
   }
 
   return (

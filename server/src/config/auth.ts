@@ -85,6 +85,9 @@ async function createAuth() {
           defaultValue: true,
           input: false,
         },
+        businessName: { type: 'string', required: false, defaultValue: '', input: true },
+        businessDescription: { type: 'string', required: false, defaultValue: '', input: true },
+        businessImage: { type: 'string', required: false, defaultValue: '', input: true },
       },
     },
   });

@@ -41,11 +41,11 @@ export default function HomeSections() {
         {packages.length === 0 ? (
           <p className="mt-8 rounded-2xl border border-dashed p-10 text-center text-gray-500">Featured packages will appear here.</p>
         ) : (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-3">
             {packages.map((item) => (
-              <article key={item._id} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-                {item.images?.[0] ? <img src={item.images[0]} alt={item.name} className="h-48 w-full object-cover" /> : <div className="h-48 bg-orange-50" />}
-                <div className="p-5"><span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">{item.category}</span><h3 className="mt-3 text-lg font-bold">{item.name}</h3><p className="mt-2 line-clamp-2 text-sm text-gray-500">{item.description}</p><div className="mt-4 flex items-center justify-between"><b className="text-orange-600">৳{item.pricePerPerson}/person</b><Link href={`/packages/${item._id}`} className="text-sm font-bold text-orange-600">View Details</Link></div></div>
+              <article key={item._id} className="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:rounded-2xl">
+                {item.images?.[0] ? <img src={item.images[0]} alt={item.name} className="h-28 w-full object-cover sm:h-48" /> : <div className="h-28 bg-orange-50 sm:h-48" />}
+                <div className="p-2.5 sm:p-5"><span className="block truncate rounded-full bg-orange-500 px-2 py-0.5 text-[9px] font-semibold text-white sm:inline-block sm:bg-orange-50 sm:px-3 sm:py-1 sm:text-xs sm:text-orange-700">{item.category}</span><h3 className="mt-2 line-clamp-2 text-sm font-bold leading-tight text-gray-800 sm:mt-3 sm:text-lg sm:text-gray-900">{item.name}</h3><p className="mt-1.5 hidden line-clamp-2 text-sm text-gray-500 sm:block">{item.description}</p><div className="mt-2 flex flex-col gap-1.5 sm:mt-4 sm:flex-row sm:items-center sm:justify-between"><b className="text-xs font-extrabold text-orange-700 sm:text-base sm:text-orange-600">৳{item.pricePerPerson}/person</b><Link href={`/packages/${item._id}`} className="text-[11px] font-bold text-orange-700 sm:text-sm sm:text-orange-600">View Details</Link></div></div>
               </article>
             ))}
           </div>
@@ -55,15 +55,15 @@ export default function HomeSections() {
       <section className="bg-gray-50 px-5 py-16 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <h2 className="text-center text-3xl font-bold text-gray-900">Popular Categories</h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
             {(categories.length ? categories : [
               { name: 'Wedding Catering', description: 'Elegant wedding menus', image: '' },
               { name: 'Corporate Catering', description: 'Professional event dining', image: '' },
               { name: 'Birthday Catering', description: 'Fun celebration menus', image: '' },
             ]).map((category) => (
-              <article key={category.name} className="rounded-2xl border border-gray-200 bg-white p-5 text-center shadow-sm">
-                {category.image && <img src={category.image} alt="" className="mb-4 h-32 w-full rounded-xl object-cover" />}
-                <h3 className="font-bold text-gray-900">{category.name}</h3><p className="mt-1 text-sm text-gray-500">{category.description}</p>
+              <article key={category.name} className="min-w-0 rounded-xl border border-gray-200 bg-white p-2.5 text-center shadow-sm sm:rounded-2xl sm:p-5">
+                {category.image && <img src={category.image} alt="" className="mb-2 h-24 w-full rounded-lg object-cover sm:mb-4 sm:h-32 sm:rounded-xl" />}
+                <h3 className="line-clamp-2 text-sm font-bold text-orange-700 sm:text-base sm:text-gray-900">{category.name}</h3><p className="mt-1 hidden text-sm text-gray-500 sm:block">{category.description}</p>
               </article>
             ))}
           </div>

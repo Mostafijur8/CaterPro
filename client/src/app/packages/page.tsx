@@ -150,9 +150,9 @@ export default function PackagesPage() {
 
         {!loading && !error && packages.length > 0 && (
           <>
-            <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
-                <label className="block text-sm font-medium text-gray-700">
+            <div className="mb-5 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:mb-8 sm:rounded-2xl sm:p-4">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-5">
+                <label className="col-span-2 block text-xs font-medium text-gray-700 sm:text-sm lg:col-span-1">
                   Search
                   <input
                     type="search"
@@ -162,11 +162,11 @@ export default function PackagesPage() {
                       setPage(1);
                     }}
                     placeholder="Search by package name"
-                    className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                    className="mt-1 w-full rounded-lg border border-gray-200 px-2.5 py-2 text-xs font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 sm:mt-1.5 sm:px-3 sm:py-2.5 sm:text-sm"
                   />
                 </label>
 
-                <label className="block text-sm font-medium text-gray-700">
+                <label className="block min-w-0 text-xs font-medium text-gray-700 sm:text-sm">
                   Category
                   <select
                     value={category}
@@ -174,7 +174,7 @@ export default function PackagesPage() {
                       setCategory(event.target.value);
                       setPage(1);
                     }}
-                    className="mt-1.5 w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                    className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 sm:mt-1.5 sm:px-3 sm:py-2.5 sm:text-sm"
                   >
                     <option value="">All categories</option>
                     {categories.map((item) => (
@@ -185,7 +185,23 @@ export default function PackagesPage() {
                   </select>
                 </label>
 
-                <label className="block text-sm font-medium text-gray-700">
+                <label className="block min-w-0 text-xs font-medium text-gray-700 sm:text-sm">
+                  Sort by price
+                  <select
+                    value={sort}
+                    onChange={(event) => {
+                      setSort(event.target.value as SortOption);
+                      setPage(1);
+                    }}
+                    className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 sm:mt-1.5 sm:px-3 sm:py-2.5 sm:text-sm"
+                  >
+                    <option value="default">Default (Newest)</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc">Price: High to Low</option>
+                  </select>
+                </label>
+
+                <label className="block min-w-0 text-xs font-medium text-gray-700 sm:text-sm">
                   Min price (৳)
                   <input
                     type="number"
@@ -196,11 +212,11 @@ export default function PackagesPage() {
                       setPage(1);
                     }}
                     placeholder="Min"
-                    className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                    className="mt-1 w-full rounded-lg border border-gray-200 px-2.5 py-2 text-xs font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 sm:mt-1.5 sm:px-3 sm:py-2.5 sm:text-sm"
                   />
                 </label>
 
-                <label className="block text-sm font-medium text-gray-700">
+                <label className="block min-w-0 text-xs font-medium text-gray-700 sm:text-sm">
                   Max price (৳)
                   <input
                     type="number"
@@ -211,29 +227,13 @@ export default function PackagesPage() {
                       setPage(1);
                     }}
                     placeholder="Max"
-                    className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                    className="mt-1 w-full rounded-lg border border-gray-200 px-2.5 py-2 text-xs font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 sm:mt-1.5 sm:px-3 sm:py-2.5 sm:text-sm"
                   />
-                </label>
-
-                <label className="block text-sm font-medium text-gray-700">
-                  Sort by price
-                  <select
-                    value={sort}
-                    onChange={(event) => {
-                      setSort(event.target.value as SortOption);
-                      setPage(1);
-                    }}
-                    className="mt-1.5 w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
-                  >
-                    <option value="default">Default (Newest)</option>
-                    <option value="price-asc">Price: Low to High</option>
-                    <option value="price-desc">Price: High to Low</option>
-                  </select>
                 </label>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
-                <p className="text-sm text-gray-600">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 sm:mt-4 sm:gap-3 sm:pt-4">
+                <p className="text-xs text-gray-600 sm:text-sm">
                   Showing{' '}
                   <span className="font-semibold text-gray-900">
                     {filteredPackages.length}
@@ -246,7 +246,7 @@ export default function PackagesPage() {
                   type="button"
                   onClick={clearFilters}
                   disabled={!hasActiveFilters}
-                  className="rounded-lg border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-lg border border-orange-200 px-3 py-1.5 text-xs font-semibold text-orange-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 sm:py-2 sm:text-sm"
                 >
                   Clear Filters
                 </button>

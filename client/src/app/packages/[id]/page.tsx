@@ -15,6 +15,11 @@ interface CateringPackage {
   images: string[];
   menuItems?: string[];
   additionalInfo?: string;
+  manager?: {
+    name: string;
+    email: string;
+    phone?: string;
+  };
 }
 
 interface PackageResponse {
@@ -208,6 +213,17 @@ export default function PackageDetailsPage() {
                 <p className="mt-2 whitespace-pre-line leading-7 text-gray-600">
                   {item.additionalInfo}
                 </p>
+              </div>
+            )}
+
+            {item.manager && (
+              <div className="mt-8 rounded-xl border border-gray-200 p-5">
+                <h2 className="text-xl font-bold text-gray-900">Catering Manager</h2>
+                <p className="mt-2 font-semibold text-gray-800">{item.manager.name}</p>
+                <p className="text-sm text-gray-500">{item.manager.email}</p>
+                {item.manager.phone && (
+                  <p className="mt-1 text-sm text-gray-500">{item.manager.phone}</p>
+                )}
               </div>
             )}
 

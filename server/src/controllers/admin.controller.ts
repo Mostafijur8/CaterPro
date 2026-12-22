@@ -39,7 +39,11 @@ export const listUsers = asyncHandler(async (req: Request, res: Response) => {
   const filter: Record<string, unknown> = {};
 
   if (roleQuery) {
-    filter.role = normalizeRole(roleQuery);
+    const normalizedRole = normalizeRole(roleQuery);
+    filter.role =
+      normalizedRole === 'MANAGER'
+        ? { $in: ['MANAGER', 'CATERING_MANAGER'] }
+        : normalizedRole;
   }
 
   if (search) {

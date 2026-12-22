@@ -19,12 +19,34 @@ async function createAuth() {
     'http://localhost:3000'
   ).replace(/\/$/, '');
 
+  // Resolve the base URL from the incoming request so OAuth callbacks always
+  // return to the host the user is actually on (production domain, Vercel
+  // preview deployment, or localhost during development).
+  const allowedHosts = new Set<string>([new URL(appUrl).host, 'localhost:*', '127.0.0.1:*']);
+  for (const deploymentUrl of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]) {
+    if (!deploymentUrl) continue;
+    try {
+      const normalized = deploymentUrl.includes('://')
+        ? deploymentUrl
+        : `https://${deploymentUrl}`;
+      allowedHosts.add(new URL(normalized).host);
+    } catch {
+      // Ignore malformed deployment URL env vars.
+    }
+  }
+
   return betterAuth({
     database: mongodbAdapter(db, {
       client,
     }),
-    baseURL: appUrl,
-    trustedOrigins: [appUrl],
+    baseURL: {
+      allowedHosts: Array.from(allowedHosts),
+      fallback: appUrl,
+      protocol: 'auto',
+    },
 
     emailAndPassword: {
       enabled: true,

@@ -121,18 +121,22 @@ export default function PackagesPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 px-5 py-16">
+    <main className="min-h-screen bg-gray-50 px-4 pb-12 pt-6 sm:px-5 sm:py-16">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-12 text-center">
-          <p className="mb-3 font-semibold uppercase tracking-widest text-orange-600">
+        <div className="mb-5 text-center sm:mb-12">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-100 bg-orange-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-orange-600 sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-xs sm:tracking-widest">
+            <span className="h-1 w-1 rounded-full bg-orange-500 sm:h-1.5 sm:w-1.5" />
             Discover Our Services
-          </p>
+          </span>
 
-          <h1 className="text-4xl font-bold text-gray-900 md:text-5xl">
-            Explore Catering Packages
+          <h1 className="mt-2.5 text-2xl font-extrabold leading-tight tracking-tight text-gray-900 sm:mt-4 sm:text-4xl md:text-5xl">
+            Explore{' '}
+            <span className="bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent">
+              Catering Packages
+            </span>
           </h1>
 
-          <p className="mx-auto mt-4 max-w-2xl text-gray-600">
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-gray-500 sm:mt-4 sm:max-w-2xl sm:text-base">
             Find the perfect catering package for your special event.
           </p>
         </div>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import DashboardIcon, { type DashboardIconName } from '@/app/components/dashboard/icons';
 import { requireDashboardRole } from '@/app/lib/dashboard-auth';
+import BecomeManager from './BecomeManager';
 
 type BookingStatus = 'Pending' | 'Confirmed' | 'Completed';
 
@@ -128,6 +129,8 @@ export default async function CustomerDashboardPage() {
           Browse Packages
         </Link>
       </section>
+
+      <BecomeManager />
 
       <section aria-label="Booking summary">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">

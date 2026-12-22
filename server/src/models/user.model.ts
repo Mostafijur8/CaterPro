@@ -9,6 +9,15 @@ export interface IUser extends Document {
   phone?: string;
   address?: string;
   isActive: boolean;
+  managerApplication?: {
+    status: 'Pending' | 'Approved' | 'Rejected';
+    businessName: string;
+    phone: string;
+    address: string;
+    description: string;
+    submittedAt: Date;
+    reviewedAt?: Date;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -53,6 +62,22 @@ const userSchema = new Schema<IUser>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+    managerApplication: {
+      type: {
+        status: {
+          type: String,
+          enum: ['Pending', 'Approved', 'Rejected'],
+          default: 'Pending',
+        },
+        businessName: { type: String, trim: true, default: '' },
+        phone: { type: String, trim: true, default: '' },
+        address: { type: String, trim: true, default: '' },
+        description: { type: String, trim: true, default: '' },
+        submittedAt: { type: Date, default: Date.now },
+        reviewedAt: { type: Date },
+      },
+      default: undefined,
     },
   },
   {

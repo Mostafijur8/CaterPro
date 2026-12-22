@@ -179,6 +179,64 @@ export const updateUserStatus = asyncHandler(async (req: Request, res: Response)
   );
 });
 
+export const listManagerApplications = asyncHandler(async (_req: Request, res: Response) => {
+  const users = await User.find({
+    'managerApplication.status': { $in: ['Pending', 'Approved', 'Rejected'] },
+  })
+    .select('_id name email phone address role isActive managerApplication createdAt')
+    .sort({ 'managerApplication.submittedAt': -1 })
+    .lean();
+
+  return sendSuccess(
+    res,
+    users.map((user) => ({
+      id: String(user._id),
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      isActive: user.isActive,
+      application: user.managerApplication,
+    })),
+  );
+});
+
+export const reviewManagerApplication = asyncHandler(async (req: Request, res: Response) => {
+  const id = getParam(req, 'id');
+  if (!isValidObjectId(id)) throw new AppError(404, 'Application not found');
+
+  const action = getQueryString(req.query.action);
+  if (action !== 'approve' && action !== 'reject') {
+    throw new AppError(400, 'Action must be approve or reject');
+  }
+
+  const user = await User.findById(id);
+  if (!user || !user.managerApplication) {
+    throw new AppError(404, 'Manager application not found');
+  }
+  if (user.managerApplication.status !== 'Pending') {
+    throw new AppError(409, 'This manager application has already been reviewed');
+  }
+
+  if (action === 'approve') {
+    user.role = 'CATERING_MANAGER';
+    user.phone = user.managerApplication.phone || user.phone;
+    user.address = user.managerApplication.address || user.address;
+    user.managerApplication.status = 'Approved';
+  } else {
+    user.managerApplication.status = 'Rejected';
+  }
+  user.managerApplication.reviewedAt = new Date();
+  await user.save();
+
+  return sendSuccess(res, serializeUser(
+    (await User.findById(user._id).select(USER_PUBLIC_FIELDS).lean()) as unknown as Record<string, unknown>,
+  ), {
+    message: action === 'approve'
+      ? 'Manager application approved'
+      : 'Manager application rejected',
+  });
+});
+
 export const updateUserRole = asyncHandler(async (req: Request, res: Response) => {
   const id = getParam(req, 'id');
 

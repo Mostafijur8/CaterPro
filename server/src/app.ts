@@ -10,6 +10,7 @@ import reviewRoutes, { packageReviewRouter } from './routes/review.routes.js';
 import contactRoutes from './routes/contact.routes.js';
 import categoryRoutes from './routes/category.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import managerApplicationRoutes from './routes/managerApplication.routes.js';
 import { errorHandler, notFound } from './middleware/error.middleware.js';
 
 const app = express();
@@ -88,6 +89,7 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/contact-messages', contactRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/manager-applications', managerApplicationRoutes);
 
 // Health Check API
 app.get('/api/health', (_req, res) => {

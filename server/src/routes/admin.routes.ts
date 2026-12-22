@@ -8,6 +8,8 @@ import {
   listUsers,
   updateUserRole,
   updateUserStatus,
+  listManagerApplications,
+  reviewManagerApplication,
 } from '../controllers/admin.controller.js';
 import { requireAuth, requireRole } from '../middleware/auth.middleware.js';
 
@@ -28,5 +30,7 @@ router.get('/users/:id', getUserById);
 router.patch('/users/:id/role', updateUserRole);
 router.patch('/users/:id/status', updateUserStatus);
 router.delete('/users/:id', deleteUser);
+router.get('/manager-applications', listManagerApplications);
+router.patch('/manager-applications/:id/review', reviewManagerApplication);
 
 export default router;

@@ -1,4 +1,4 @@
-export type AppRole = 'CUSTOMER' | 'MANAGER' | 'ADMIN';
+export type AppRole = 'CUSTOMER' | 'MANAGER' | 'CATERING_MANAGER' | 'ADMIN';
 
 export interface AuthUser {
   id: string;
@@ -20,7 +20,7 @@ export function normalizeRole(role: unknown): AppRole {
   const value = typeof role === 'string' ? role.trim().toUpperCase() : '';
 
   if (value === 'ADMIN') return 'ADMIN';
-  if (value === 'MANAGER') return 'MANAGER';
+  if (value === 'MANAGER' || value === 'CATERING_MANAGER') return 'MANAGER';
 
   return 'CUSTOMER';
 }

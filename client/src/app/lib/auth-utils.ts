@@ -155,6 +155,7 @@ export function getDashboardPath(role?: string | null) {
     case 'ADMIN':
       return '/dashboard/admin';
     case 'MANAGER':
+    case 'CATERING_MANAGER':
       return '/dashboard/manager';
     default:
       return '/dashboard/customer';

@@ -38,8 +38,9 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavItem[]> = {
 export function normalizeDashboardRole(role?: string | null): DashboardRole {
   const normalized = role?.toUpperCase();
 
-  if (normalized === 'ADMIN' || normalized === 'MANAGER') {
-    return normalized;
+  if (normalized === 'ADMIN') return 'ADMIN';
+  if (normalized === 'MANAGER' || normalized === 'CATERING_MANAGER') {
+    return 'MANAGER';
   }
 
   return 'CUSTOMER';

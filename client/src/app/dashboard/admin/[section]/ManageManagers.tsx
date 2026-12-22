@@ -74,6 +74,26 @@ export default function ManageManagers() {
   const [details, setDetails] = useState<ManagerDetails | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState('');
+  const [applications, setApplications] = useState<Array<{
+    id: string;
+    name: string;
+    email: string;
+    application: {
+      status: 'Pending' | 'Approved' | 'Rejected';
+      businessName: string;
+      phone: string;
+      address: string;
+      description: string;
+      submittedAt: string;
+    };
+  }>>([]);
+
+  useEffect(() => {
+    void loadManagers();
+    void apiRequest< typeof applications>( '/api/admin/manager-applications')
+      .then((result) => setApplications(result.data))
+      .catch((loadError) => setError(loadError instanceof Error ? loadError.message : 'Failed to load applications'));
+  }, []);
 
   const loadManagers = async () => {
     setLoading(true);
@@ -167,6 +187,27 @@ export default function ManageManagers() {
     }
   };
 
+  const reviewApplication = async (id: string, action: 'approve' | 'reject') => {
+    setBusyId(id);
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest<ManagerUser>(`/api/admin/manager-applications/${id}/review?action=${action}`, {
+        method: 'PATCH',
+      });
+      setNotice(`Manager application ${action === 'approve' ? 'approved' : 'rejected'} successfully.`);
+      await Promise.all([
+        loadManagers(),
+        apiRequest< typeof applications>('/api/admin/manager-applications')
+          .then((result) => setApplications(result.data)),
+      ]);
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : 'Failed to review application');
+    } finally {
+      setBusyId('');
+    }
+  };
+
   return (
     <div className="space-y-6">
       <section className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:flex-row sm:items-center sm:p-8">
@@ -192,6 +233,30 @@ export default function ManageManagers() {
         >
           {error || notice}
         </div>
+      )}
+
+      {applications.some((item) => item.application.status === 'Pending') && (
+        <section className="overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-sm">
+          <div className="border-b border-gray-100 p-5">
+            <h3 className="text-lg font-bold text-gray-900">Pending Manager Applications</h3>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {applications.filter((item) => item.application.status === 'Pending').map((item) => (
+              <div key={item.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="font-semibold text-gray-900">{item.application.businessName}</p>
+                  <p className="text-sm text-gray-500">{item.name} · {item.email}</p>
+                  <p className="mt-1 text-xs text-gray-400">{item.application.phone} · {item.application.address}</p>
+                  <p className="mt-2 max-w-2xl text-sm text-gray-600">{item.application.description}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" disabled={busyId === item.id} onClick={() => void reviewApplication(item.id, 'approve')} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">Approve</button>
+                  <button type="button" disabled={busyId === item.id} onClick={() => void reviewApplication(item.id, 'reject')} className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">Reject</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">

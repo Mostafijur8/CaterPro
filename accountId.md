@@ -10,3 +10,5 @@ Manager
 ID: manager@caterpro.demo
 Password: Manager@CaterPro2026!
 Dashboard: https://caterpro-rclient.vercel.app/dashboard/manager
+
+

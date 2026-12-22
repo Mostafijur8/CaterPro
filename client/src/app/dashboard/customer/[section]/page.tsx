@@ -3,6 +3,7 @@ import DashboardPlaceholder from '@/app/components/dashboard/DashboardPlaceholde
 import { requireDashboardRole } from '@/app/lib/dashboard-auth';
 import { getDashboardNav } from '@/app/lib/dashboard-nav';
 import MyBookings from './MyBookings';
+import ExplorePackages from './ExplorePackages';
 
 export default async function CustomerDashboardSectionPage({
   params,
@@ -19,6 +20,10 @@ export default async function CustomerDashboardSectionPage({
 
   if (section === 'bookings') {
     return <MyBookings />;
+  }
+
+  if (section === 'packages') {
+    return <ExplorePackages />;
   }
 
   return (

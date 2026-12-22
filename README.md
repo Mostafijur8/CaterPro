@@ -1,9 +1,79 @@
-# CaterPro – Beginner Friendly Full-Stack Development Roadmap
+# CaterPro – Catering Service Management Platform
 
 **Project:** CaterPro – Catering Service Management Platform
+**Live Client:** https://caterpro-rclient.vercel.app
+**Live Server:** https://caterpro-server-five.vercel.app
 **Development Strategy:** Feature-by-Feature Full-Stack Development
 **Approach:** Database → Backend → API Testing → Frontend → Integration → Feature Testing
 **Data Strategy:** No Mock Data – Real MongoDB Data
+
+## Project Purpose
+
+CaterPro একটি full-stack catering service management platform যেখানে Customer catering package explore ও booking করতে পারে, Catering Manager package এবং booking manage করতে পারে, এবং Admin পুরো platform manage করতে পারে।
+
+## Key Features
+
+- Better Auth email/password ও Google authentication
+- MongoDB/Mongoose database
+- Customer, Catering Manager এবং Admin RBAC
+- Catering package search, filter, sorting এবং pagination
+- Package booking এবং booking status management
+- Catering Manager application এবং Admin approval
+- Package/category/user/booking management
+- Customer profile ও payment history
+- Package reviews ও ratings
+- Responsive Next.js dashboard
+
+## Environment Variables
+
+### Client
+
+```env
+MONGODB_URI=MongoDB connection string
+BETTER_AUTH_SECRET=shared Better Auth secret
+BETTER_AUTH_URL=https://caterpro-rclient.vercel.app
+NEXT_PUBLIC_APP_URL=https://caterpro-rclient.vercel.app
+NEXT_PUBLIC_API_URL=https://caterpro-server-five.vercel.app
+GOOGLE_CLIENT_ID=Google OAuth client ID
+GOOGLE_CLIENT_SECRET=Google OAuth client secret
+```
+
+### Server
+
+```env
+MONGODB_URI=MongoDB connection string
+BETTER_AUTH_SECRET=shared Better Auth secret
+BETTER_AUTH_URL=https://caterpro-rclient.vercel.app
+CLIENT_URL=https://caterpro-rclient.vercel.app
+PAYMENT_GATEWAY_SECRET=payment gateway secret
+```
+
+Never commit real secrets. Store production values in Vercel Environment Variables.
+
+## NPM Packages
+
+### Client
+
+- `next`
+- `react`
+- `better-auth`
+- `@better-auth/mongo-adapter`
+- `mongodb`
+- `tailwindcss`
+- `typescript`
+
+### Server
+
+- `express`
+- `mongoose`
+- `mongodb`
+- `better-auth`
+- `@better-auth/mongo-adapter`
+- `cors`
+- `dotenv`
+- `zod`
+- `typescript`
+- `tsx`
 
 ---
 

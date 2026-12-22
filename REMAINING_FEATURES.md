@@ -89,18 +89,19 @@ Payment integration বাদে এই featureগুলো পর্যায়�
 
 ## Priority 6: Production ও Assignment Requirements
 
-- [ ] Refresh-এর পর সব private route test
-- [ ] Customer, Manager ও Admin-এর RBAC test
+- [ ] Refresh-এর পর logged-in private route test
+- [ ] Customer, Manager ও Admin-এর logged-in RBAC test
 - [ ] Backend API authentication ও authorization test
-- [ ] বাকি CORS, 404 ও 504 সমস্যা fix
-- [ ] MongoDB credentials environment variables দিয়ে verify
+- [x] CORS origin এবং 404 handling configuration
+- [ ] Live 504 timeout test
+- [x] MongoDB credentials environment variables দিয়ে verify
 - [ ] Better Auth Google login ও account linking verify
-- [ ] README.md update
+- [x] README.md update
   - Project name
   - Purpose
   - Live URL
   - Key features
   - NPM packages
-- [ ] কমপক্ষে 20টি descriptive client commit
-- [ ] কমপক্ষে 12টি descriptive server commit
-- [ ] Professional loading, empty ও error states
+- [x] কমপক্ষে 20টি descriptive client commit
+- [x] কমপক্ষে 12টি descriptive server commit
+- [x] Professional loading, empty ও error states

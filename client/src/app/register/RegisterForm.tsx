@@ -1,41 +1,213 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import AuthAlert from '@/app/components/auth/AuthAlert';
 import AuthField from '@/app/components/auth/AuthField';
+import { authClient } from '@/app/lib/auth-client';
+import {
+  ADDRESS_MAX_LENGTH,
+  buildAuthHref,
+  getAddressValidationError,
+  getAuthErrorMessage,
+  getEmailValidationError,
+  getNameValidationError,
+  getPasswordStrengthScore,
+  getPasswordValidationError,
+  getPhoneValidationError,
+  getPostAuthDestination,
+  isDuplicateEmailError,
+  NAME_MAX_LENGTH,
+  NAME_MIN_LENGTH,
+  passwordRequirements,
+  PASSWORD_MAX_LENGTH,
+  PHONE_MAX_LENGTH,
+} from '@/app/lib/auth-utils';
 import {
   ArrowRightIcon,
   CheckIcon,
   GoogleIcon,
   LockIcon,
   MailIcon,
+  MapPinIcon,
+  PhoneIcon,
   ShieldCheckIcon,
+  SpinnerIcon,
   UserIcon,
 } from '@/app/components/auth/icons';
 
-function getPasswordStrength(password: string): { score: 1 | 2 | 3 | 4; label: string; text: string; bar: string } {
-  let points = 0;
-
-  if (password.length >= 8) points += 1;
-  if (password.length >= 12) points += 1;
-  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) points += 1;
-  if (/\d/.test(password)) points += 1;
-  if (/[^A-Za-z0-9]/.test(password)) points += 1;
-
-  if (points <= 1) return { score: 1, label: 'Too weak', text: 'text-red-500', bar: 'bg-red-400' };
-  if (points === 2) return { score: 2, label: 'Fair', text: 'text-amber-600', bar: 'bg-amber-400' };
-  if (points === 3) return { score: 3, label: 'Good', text: 'text-orange-600', bar: 'bg-orange-500' };
-  return { score: 4, label: 'Strong', text: 'text-emerald-600', bar: 'bg-emerald-500' };
+interface RegisterFormProps {
+  redirectTo?: string | null;
+  initialError?: string | null;
 }
 
-export default function RegisterForm() {
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const strength = getPasswordStrength(password);
+type RegisterField =
+  | 'name'
+  | 'email'
+  | 'phone'
+  | 'address'
+  | 'password'
+  | 'confirmPassword';
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+type RegisterFieldErrors = Partial<Record<RegisterField, string>>;
+
+const strengthStyles = [
+  { label: 'Too weak', text: 'text-red-500', bar: 'bg-red-400' },
+  { label: 'Too weak', text: 'text-red-500', bar: 'bg-red-400' },
+  { label: 'Fair', text: 'text-amber-600', bar: 'bg-amber-400' },
+  { label: 'Good', text: 'text-orange-600', bar: 'bg-orange-500' },
+  { label: 'Strong', text: 'text-emerald-600', bar: 'bg-emerald-500' },
+] as const;
+
+export default function RegisterForm({ redirectTo = null, initialError = null }: RegisterFormProps) {
+  const router = useRouter();
+  const [values, setValues] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    address: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(initialError);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [redirectPath, setRedirectPath] = useState<string | null>(null);
+  const isBusy = isSubmitting || isGoogleLoading;
+
+  useEffect(() => {
+    if (!redirectPath) return;
+
+    const timer = window.setTimeout(() => {
+      router.replace(redirectPath);
+    }, 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [redirectPath, router]);
+
+  const strengthScore = getPasswordStrengthScore(values.password);
+  const strength = strengthStyles[strengthScore];
+
+  const updateField = (field: RegisterField, value: string) => {
+    setValues((current) => ({ ...current, [field]: value }));
+    setFormError(null);
+    setSuccess(null);
+    setFieldErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
+  };
+
+  const validate = (): RegisterFieldErrors => {
+    const errors: RegisterFieldErrors = {};
+
+    const nameError = getNameValidationError(values.name);
+    if (nameError) errors.name = nameError;
+
+    const emailError = getEmailValidationError(values.email);
+    if (emailError) errors.email = emailError;
+
+    const phoneError = getPhoneValidationError(values.phone);
+    if (phoneError) errors.phone = phoneError;
+
+    const addressError = getAddressValidationError(values.address);
+    if (addressError) errors.address = addressError;
+
+    const passwordError = getPasswordValidationError(values.password);
+    if (passwordError) errors.password = passwordError;
+
+    if (!values.confirmPassword) {
+      errors.confirmPassword = 'Re-enter your password to confirm it.';
+    } else if (values.confirmPassword !== values.password) {
+      errors.confirmPassword = 'Passwords do not match.';
+    }
+
+    return errors;
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // Sign-up logic will be added here later.
+    if (isBusy) return;
+
+    setFormError(null);
+    setSuccess(null);
+
+    const nextErrors = validate();
+    setFieldErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setIsSubmitting(true);
+
+    try {
+      const { data, error } = await authClient.signUp.email({
+        name: values.name.trim(),
+        email: values.email.trim().toLowerCase(),
+        password: values.password,
+        phone: values.phone.trim(),
+        address: values.address.trim(),
+      });
+
+      if (error || !data?.user) {
+        const message = getAuthErrorMessage(
+          error,
+          'We could not create your account. Please try again.',
+        );
+
+        if (isDuplicateEmailError(error)) {
+          setFieldErrors((current) => ({ ...current, email: message }));
+        } else {
+          setFormError(message);
+        }
+
+        setIsSubmitting(false);
+        return;
+      }
+
+      setSuccess(
+        redirectTo
+          ? 'Your account has been created successfully. Redirecting you now...'
+          : 'Your account has been created successfully. Redirecting to your dashboard...',
+      );
+      setRedirectPath(getPostAuthDestination(data.user.role, redirectTo));
+    } catch {
+      setFormError('Something went wrong. Please check your connection and try again.');
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleSignUp = async () => {
+    if (isBusy) return;
+
+    setFormError(null);
+    setSuccess(null);
+    setFieldErrors({});
+    setIsGoogleLoading(true);
+
+    const destination = getPostAuthDestination(null, redirectTo);
+    const errorCallbackURL = buildAuthHref('/register', redirectTo);
+
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: destination,
+        newUserCallbackURL: destination,
+        errorCallbackURL,
+      });
+
+      if (error) {
+        setFormError(
+          getAuthErrorMessage(
+            error,
+            'We could not start Google sign-up. Please try again or use your email instead.',
+          ),
+        );
+        setIsGoogleLoading(false);
+      }
+    } catch {
+      setFormError('Something went wrong while starting Google sign-up. Please try again.');
+      setIsGoogleLoading(false);
+    }
   };
 
   return (
@@ -58,12 +230,30 @@ export default function RegisterForm() {
         Tell us a little about you and start planning your next unforgettable event.
       </p>
 
+      {(formError || success) && (
+        <div className="mt-5 space-y-3">
+          {formError && <AuthAlert>{formError}</AuthAlert>}
+          {success && <AuthAlert variant="success">{success}</AuthAlert>}
+        </div>
+      )}
+
       <button
         type="button"
-        className="mt-6 flex w-full items-center justify-center gap-3 rounded-full border border-gray-200 bg-white px-5 py-3.5 text-sm font-semibold text-gray-800 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:bg-orange-50/60 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 motion-reduce:transition-none"
+        onClick={handleGoogleSignUp}
+        disabled={isBusy}
+        className="mt-6 flex w-full items-center justify-center gap-3 rounded-full border border-gray-200 bg-white px-5 py-3.5 text-sm font-semibold text-gray-800 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:bg-orange-50/60 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-70 motion-reduce:transition-none"
       >
-        <GoogleIcon className="h-[18px] w-[18px]" />
-        Continue with Google
+        {isGoogleLoading ? (
+          <>
+            <SpinnerIcon className="h-[18px] w-[18px] animate-spin" />
+            Connecting to Google...
+          </>
+        ) : (
+          <>
+            <GoogleIcon className="h-[18px] w-[18px]" />
+            Sign up with Google
+          </>
+        )}
       </button>
 
       <div className="my-5 flex items-center gap-3" aria-hidden="true">
@@ -74,7 +264,7 @@ export default function RegisterForm() {
         <span className="h-px flex-1 bg-gray-100" />
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <AuthField
           id="register-name"
           name="name"
@@ -82,8 +272,13 @@ export default function RegisterForm() {
           label="Full name"
           placeholder="e.g. Ayesha Rahman"
           autoComplete="name"
-          maxLength={70}
+          minLength={NAME_MIN_LENGTH}
+          maxLength={NAME_MAX_LENGTH}
           icon={<UserIcon className="h-[18px] w-[18px]" />}
+          error={fieldErrors.name}
+          value={values.name}
+          onChange={(event) => updateField('name', event.target.value)}
+          disabled={isBusy}
           required
         />
 
@@ -97,8 +292,47 @@ export default function RegisterForm() {
           inputMode="email"
           maxLength={254}
           icon={<MailIcon className="h-[18px] w-[18px]" />}
+          error={fieldErrors.email}
+          value={values.email}
+          onChange={(event) => updateField('email', event.target.value)}
+          disabled={isBusy}
           required
         />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <AuthField
+            id="register-phone"
+            name="phone"
+            type="tel"
+            label="Phone number"
+            placeholder="+880 17 0000 0000"
+            autoComplete="tel"
+            inputMode="tel"
+            maxLength={PHONE_MAX_LENGTH}
+            icon={<PhoneIcon className="h-[18px] w-[18px]" />}
+            error={fieldErrors.phone}
+            value={values.phone}
+            onChange={(event) => updateField('phone', event.target.value)}
+            disabled={isBusy}
+            required
+          />
+
+          <AuthField
+            id="register-address"
+            name="address"
+            type="text"
+            label="Address / City"
+            placeholder="e.g. Dhanmondi, Dhaka"
+            autoComplete="street-address"
+            maxLength={ADDRESS_MAX_LENGTH}
+            icon={<MapPinIcon className="h-[18px] w-[18px]" />}
+            error={fieldErrors.address}
+            value={values.address}
+            onChange={(event) => updateField('address', event.target.value)}
+            disabled={isBusy}
+            required
+          />
+        </div>
 
         <AuthField
           id="register-password"
@@ -108,15 +342,14 @@ export default function RegisterForm() {
           placeholder="Create a strong password"
           autoComplete="new-password"
           minLength={8}
-          maxLength={128}
+          maxLength={PASSWORD_MAX_LENGTH}
           icon={<LockIcon className="h-[18px] w-[18px]" />}
+          error={fieldErrors.password}
           hint={
-            password ? (
+            values.password ? (
               <div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs text-gray-400">
-                    8+ characters with a letter and a number.
-                  </span>
+                  <span className="text-xs text-gray-400">Password strength</span>
                   <span className={`shrink-0 text-xs font-semibold ${strength.text}`}>
                     {strength.label}
                   </span>
@@ -126,20 +359,46 @@ export default function RegisterForm() {
                     <span
                       key={step}
                       className={`h-1.5 rounded-full transition-colors ${
-                        step <= strength.score ? strength.bar : 'bg-gray-200'
+                        step <= strengthScore ? strength.bar : 'bg-gray-200'
                       }`}
                     />
                   ))}
                 </div>
+                <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                  {passwordRequirements.map((requirement) => {
+                    const met = requirement.test(values.password);
+
+                    return (
+                      <li
+                        key={requirement.id}
+                        className={`flex items-start gap-1.5 text-[11px] leading-snug ${
+                          met ? 'text-emerald-600' : 'text-gray-400'
+                        }`}
+                      >
+                        <span
+                          className={`mt-px flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
+                            met
+                              ? 'border-emerald-500 bg-emerald-500 text-white'
+                              : 'border-gray-300 bg-white'
+                          }`}
+                        >
+                          {met && <CheckIcon className="h-2.5 w-2.5" strokeWidth={3.5} />}
+                        </span>
+                        {requirement.label}
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             ) : (
               <span className="text-xs text-gray-400">
-                Use 8+ characters with at least one letter and one number.
+                Use 8–128 characters with upper &amp; lowercase letters, a number, and a symbol.
               </span>
             )
           }
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          value={values.password}
+          onChange={(event) => updateField('password', event.target.value)}
+          disabled={isBusy}
           required
         />
 
@@ -150,38 +409,61 @@ export default function RegisterForm() {
           label="Confirm password"
           placeholder="Re-enter your password"
           autoComplete="new-password"
-          minLength={8}
-          maxLength={128}
+          maxLength={PASSWORD_MAX_LENGTH}
           icon={<LockIcon className="h-[18px] w-[18px]" />}
+          error={fieldErrors.confirmPassword}
           hint={
-            confirmPassword && confirmPassword === password ? (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
-                <CheckIcon className="h-3.5 w-3.5" strokeWidth={2.5} />
-                Passwords match
-              </span>
+            values.confirmPassword ? (
+              values.confirmPassword === values.password ? (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                  <CheckIcon className="h-3.5 w-3.5" strokeWidth={2.5} />
+                  Passwords match
+                </span>
+              ) : (
+                <span className="text-xs font-medium text-red-500">
+                  Passwords do not match yet.
+                </span>
+              )
             ) : undefined
           }
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
+          value={values.confirmPassword}
+          onChange={(event) => updateField('confirmPassword', event.target.value)}
+          disabled={isBusy}
           required
         />
 
         <button
           type="submit"
-          className="group flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 transition hover:-translate-y-0.5 hover:from-orange-600 hover:to-amber-600 hover:shadow-xl hover:shadow-orange-500/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 motion-reduce:transition-none"
+          disabled={isBusy}
+          className="group flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 transition hover:-translate-y-0.5 hover:from-orange-600 hover:to-amber-600 hover:shadow-xl hover:shadow-orange-500/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-70 motion-reduce:transition-none"
         >
-          Create account
-          <ArrowRightIcon
-            className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
-            strokeWidth={2.2}
-          />
+          {isSubmitting ? (
+            <>
+              <SpinnerIcon className="h-4 w-4 animate-spin" />
+              {success ? 'Account created' : 'Creating account...'}
+            </>
+          ) : (
+            <>
+              Create account
+              <ArrowRightIcon
+                className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+                strokeWidth={2.2}
+              />
+            </>
+          )}
         </button>
+
+        <p className="rounded-xl bg-orange-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-orange-800/80">
+          <ShieldCheckIcon className="mr-1.5 inline h-3.5 w-3.5 align-[-2px] text-orange-500" />
+          New accounts start with a Customer role. Catering Manager access is granted only through
+          the Admin approval process.
+        </p>
       </form>
 
       <p className="mt-5 text-center text-sm text-gray-500">
         Already have an account?{' '}
         <Link
-          href="/login"
+          href={buildAuthHref('/login', redirectTo)}
           className="rounded font-semibold text-orange-600 transition hover:text-orange-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
         >
           Sign in

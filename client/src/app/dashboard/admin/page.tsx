@@ -1,6 +1,20 @@
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import PagePlaceholder from '@/app/components/PagePlaceholder';
+import { auth } from '@/app/lib/auth';
+import { getDashboardPath, sanitizeRedirect } from '@/app/lib/auth-utils';
 
-export default function AdminDashboardPage() {
+export default async function AdminDashboardPage() {
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  if (!session) {
+    redirect('/login?redirect=%2Fdashboard%2Fadmin');
+  }
+
+  if (session.user.role?.toUpperCase() !== 'ADMIN') {
+    redirect(sanitizeRedirect(getDashboardPath(session.user.role)) ?? '/dashboard');
+  }
+
   return (
     <PagePlaceholder
       title="Admin Dashboard"

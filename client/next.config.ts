@@ -68,6 +68,18 @@ const nextConfig: NextConfig = {
         source: "/api/contact",
         destination: `${apiUrl}/api/contact`,
       },
+      {
+        source: "/api/reviews",
+        destination: `${apiUrl}/api/reviews`,
+      },
+      {
+        source: "/api/reviews/:path*",
+        destination: `${apiUrl}/api/reviews/:path*`,
+      },
+      {
+        source: "/api/packages/:packageId/reviews",
+        destination: `${apiUrl}/api/packages/:packageId/reviews`,
+      },
     ];
   },
 };

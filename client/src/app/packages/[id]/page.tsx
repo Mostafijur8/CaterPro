@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useRouter } from 'next/navigation';
+import { authClient } from '@/app/lib/auth-client';
 
 interface CateringPackage {
   _id: string;
@@ -28,6 +29,14 @@ interface PackageResponse {
   message?: string;
 }
 
+interface ReviewRecord {
+  _id: string;
+  rating: number;
+  comment: string;
+  userId?: { name: string; image?: string };
+  createdAt?: string;
+}
+
 export default function PackageDetailsPage() {
   const params = useParams();
   const id = params.id as string;
@@ -47,6 +56,14 @@ export default function PackageDetailsPage() {
     guestCount: '',
     specialRequirements: '',
   });
+  const [reviews, setReviews] = useState<ReviewRecord[]>([]);
+  const [reviewSummary, setReviewSummary] = useState({ averageRating: 0, reviewCount: 0 });
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+  const [reviewSuccess, setReviewSuccess] = useState('');
+  const { data: session } = authClient.useSession();
 
   useEffect(() => {
     const fetchPackage = async () => {
@@ -78,6 +95,19 @@ export default function PackageDetailsPage() {
     };
 
     if (id) fetchPackage();
+  }, [id]);
+
+  useEffect(() => {
+    if (!id) return;
+    void fetch(`/api/packages/${id}/reviews`, { credentials: 'include', cache: 'no-store' })
+      .then(async (response) => {
+        const result = await response.json();
+        if (result.success) {
+          setReviews(result.data);
+          setReviewSummary(result.summary || { averageRating: 0, reviewCount: 0 });
+        }
+      })
+      .catch(() => undefined);
   }, [id]);
 
   if (loading) {
@@ -159,6 +189,82 @@ export default function PackageDetailsPage() {
       );
     } finally {
       setBookingLoading(false);
+    }
+  };
+
+  const submitReview = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setReviewLoading(true);
+    setReviewError('');
+    setReviewSuccess('');
+
+    try {
+      const response = await fetch(`/api/reviews`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          packageId: item._id,
+          rating: reviewRating,
+          comment: reviewComment.trim(),
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.message || 'Could not submit review');
+      }
+      setReviews((current) => [result.data, ...current]);
+      setReviewSummary((current) => ({
+        averageRating:
+          (current.averageRating * current.reviewCount + reviewRating) /
+          (current.reviewCount + 1),
+        reviewCount: current.reviewCount + 1,
+      }));
+      setReviewComment('');
+      setReviewSuccess('Review submitted successfully.');
+    } catch (submitError) {
+      setReviewError(submitError instanceof Error ? submitError.message : 'Could not submit review');
+    } finally {
+      setReviewLoading(false);
+    }
+  };
+
+  const updateReview = async (review: ReviewRecord) => {
+    const comment = window.prompt('Update your review:', review.comment);
+    if (!comment?.trim()) return;
+    try {
+      const response = await fetch(`/api/reviews/${review._id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ comment: comment.trim(), rating: review.rating }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || 'Could not update review');
+      setReviews((current) => current.map((item) => item._id === review._id ? result.data : item));
+      setReviewSuccess('Review updated successfully.');
+    } catch (updateError) {
+      setReviewError(updateError instanceof Error ? updateError.message : 'Could not update review');
+    }
+  };
+
+  const deleteReview = async (review: ReviewRecord) => {
+    if (!window.confirm('Delete your review?')) return;
+    try {
+      const response = await fetch(`/api/reviews/${review._id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || 'Could not delete review');
+      setReviews((current) => current.filter((item) => item._id !== review._id));
+      setReviewSummary((current) => ({
+        averageRating: current.reviewCount <= 1 ? 0 : current.averageRating,
+        reviewCount: Math.max(0, current.reviewCount - 1),
+      }));
+      setReviewSuccess('Review deleted successfully.');
+    } catch (deleteError) {
+      setReviewError(deleteError instanceof Error ? deleteError.message : 'Could not delete review');
     }
   };
 
@@ -250,6 +356,47 @@ export default function PackageDetailsPage() {
           </div>
         </div>
       </div>
+
+      <section className="mx-auto mt-8 max-w-6xl rounded-2xl bg-white p-6 shadow-sm md:p-8">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-xl font-bold text-gray-900">Customer Reviews</h2>
+          <p className="text-sm font-semibold text-orange-600">
+            ★ {reviewSummary.averageRating.toFixed(1)} ({reviewSummary.reviewCount})
+          </p>
+        </div>
+
+        {reviewError && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{reviewError}</p>}
+        {reviewSuccess && <p role="status" className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{reviewSuccess}</p>}
+
+        <form onSubmit={submitReview} className="mt-5 rounded-xl border border-gray-200 p-4">
+          <label className="text-sm font-semibold text-gray-700">Rating
+            <select value={reviewRating} onChange={(event) => setReviewRating(Number(event.target.value))} className="ml-3 rounded-lg border border-gray-200 px-3 py-2">
+              {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} Star{rating > 1 ? 's' : ''}</option>)}
+            </select>
+          </label>
+          <textarea value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} required minLength={2} maxLength={2000} rows={3} placeholder="Share your experience..." className="mt-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
+          <button type="submit" disabled={reviewLoading} className="mt-3 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+            {reviewLoading ? 'Submitting...' : 'Submit Review'}
+          </button>
+        </form>
+
+        <div className="mt-5 space-y-3">
+          {reviews.length === 0 ? (
+            <p className="text-sm text-gray-500">No reviews yet.</p>
+          ) : reviews.map((review) => (
+            <article key={review._id} className="rounded-xl border border-gray-100 p-4">
+              <div className="flex items-center justify-between"><p className="font-semibold text-gray-900">{review.userId?.name || 'Customer'}</p><p className="text-sm font-bold text-orange-600">★ {review.rating}</p></div>
+              <p className="mt-2 text-sm text-gray-600">{review.comment}</p>
+              {session?.user?.name === review.userId?.name && (
+                <div className="mt-3 flex gap-2">
+                  <button type="button" onClick={() => void updateReview(review)} className="rounded-lg border border-orange-200 px-3 py-1.5 text-xs font-semibold text-orange-700">Edit</button>
+                  <button type="button" onClick={() => void deleteReview(review)} className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">Delete</button>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
 
       {bookingOpen && (
         <div

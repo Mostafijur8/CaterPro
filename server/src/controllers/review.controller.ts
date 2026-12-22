@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import Package from '../models/package.model.js';
 import Review from '../models/review.model.js';
+import Booking from '../models/booking.model.js';
 import {
   AppError,
   asyncHandler,
@@ -48,6 +49,16 @@ export const createReview = asyncHandler(async (req: Request, res: Response) => 
 
   if (!cateringPackage) {
     throw new AppError(404, 'Package not found');
+  }
+
+  const completedBooking = await Booking.exists({
+    packageId: cateringPackage._id,
+    customerId: new mongoose.Types.ObjectId(user.id),
+    bookingStatus: 'Completed',
+  });
+
+  if (!completedBooking) {
+    throw new AppError(403, 'You can review a package only after your booking is completed');
   }
 
   const existingReview = await Review.findOne({

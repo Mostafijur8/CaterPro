@@ -227,14 +227,21 @@ export default function Navbar() {
       </nav>
 
       {mobileOpen && (
-        <div className="border-t border-orange-100 bg-white px-5 py-5 lg:hidden">
-          <div className="mx-auto flex max-w-7xl flex-col gap-1">
+        <>
+          <button
+            type="button"
+            aria-label="Close navigation menu"
+            onClick={() => setMobileOpen(false)}
+            className="fixed inset-x-0 bottom-0 top-20 z-30 bg-gray-950/15 backdrop-blur-[1px] lg:hidden"
+          />
+          <div className="absolute inset-x-0 top-[calc(100%-1px)] z-40 px-3 pb-3 lg:hidden">
+          <div className="mx-auto max-h-[calc(100dvh-6rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-orange-100 bg-white/98 p-2 shadow-2xl shadow-gray-900/15 backdrop-blur-xl">
             {navLinks.map((link) => (
               <Link
                 key={link.label}
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-3 text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600"
+                className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-orange-50 hover:text-orange-600"
               >
                 {link.label}
               </Link>
@@ -242,12 +249,12 @@ export default function Navbar() {
             <Link
               href={dashboardHref}
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-3 text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600"
+              className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-orange-50 hover:text-orange-600"
             >
               Dashboard
             </Link>
 
-            <div className="mt-3 border-t border-gray-100 pt-4">
+            <div className="mt-2 border-t border-gray-100 pt-2">
               {isPending ? (
                 <div
                   className="flex items-center gap-3 px-3 py-2"
@@ -259,7 +266,7 @@ export default function Navbar() {
                 </div>
               ) : user ? (
                 <>
-                  <div className="mb-2 flex items-center gap-3 px-3 py-2">
+                  <div className="mb-1 flex items-center gap-3 px-3 py-2">
                     <img
                       src={user.image || '/profile-avatar.svg'}
                       alt=""
@@ -273,7 +280,7 @@ export default function Navbar() {
                   <Link
                     href={`${getDashboardPath(user.role)}/profile`}
                     onClick={() => setMobileOpen(false)}
-                    className="block rounded-lg px-3 py-3 text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600"
+                    className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-orange-50 hover:text-orange-600"
                   >
                     Update Profile
                   </Link>
@@ -289,7 +296,7 @@ export default function Navbar() {
                     type="button"
                     onClick={() => void logout()}
                     disabled={isLoggingOut}
-                    className="block w-full rounded-lg px-3 py-3 text-left text-sm font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isLoggingOut ? 'Signing out...' : 'Logout'}
                   </button>
@@ -314,7 +321,8 @@ export default function Navbar() {
               )}
             </div>
           </div>
-        </div>
+          </div>
+        </>
       )}
     </header>
   );

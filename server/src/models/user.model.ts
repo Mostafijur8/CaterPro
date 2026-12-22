@@ -8,6 +8,7 @@ export interface IUser extends Document {
   role: string;
   phone?: string;
   address?: string;
+  isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -48,6 +49,10 @@ const userSchema = new Schema<IUser>(
     address: {
       type: String,
       default: '',
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
     },
   },
   {

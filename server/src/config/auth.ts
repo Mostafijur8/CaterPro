@@ -79,6 +79,12 @@ async function createAuth() {
           defaultValue: '',
           input: true,
         },
+        isActive: {
+          type: 'boolean',
+          required: false,
+          defaultValue: true,
+          input: false,
+        },
       },
     },
   });

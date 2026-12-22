@@ -19,9 +19,10 @@ import {
   validate,
 } from '../utils/http.js';
 import { normalizeRole } from '../utils/roles.js';
-import { updateUserRoleSchema } from '../validators/admin.validator.js';
+import { updateUserRoleSchema, updateUserStatusSchema } from '../validators/admin.validator.js';
 
-const USER_PUBLIC_FIELDS = '_id name email role phone address image emailVerified createdAt updatedAt';
+const USER_PUBLIC_FIELDS =
+  '_id name email role phone address image emailVerified isActive createdAt updatedAt';
 
 function serializeUser(user: Record<string, unknown>) {
   return {
@@ -78,15 +79,42 @@ export const getUserById = asyncHandler(async (req: Request, res: Response) => {
 
   const userId = new mongoose.Types.ObjectId(id);
 
-  const [bookingCount, paidAggregation] = await Promise.all([
-    Booking.countDocuments({ customerId: userId }),
+  const role = normalizeRole(user.role);
+  const [bookingCount, paidAggregation, packages, bookingsByStatus] = await Promise.all([
+    role === 'MANAGER'
+      ? Booking.countDocuments({ managerId: userId })
+      : Booking.countDocuments({ customerId: userId }),
     Payment.aggregate([
-      { $match: { customerId: userId, paymentStatus: 'Paid' } },
+      {
+        $match:
+          role === 'MANAGER'
+            ? { managerId: userId, paymentStatus: 'Paid' }
+            : { customerId: userId, paymentStatus: 'Paid' },
+      },
       { $group: { _id: null, totalPaid: { $sum: '$amount' }, paymentCount: { $sum: 1 } } },
     ]),
+    role === 'MANAGER'
+      ? Package.find({ manager: userId })
+          .select('_id name category pricePerPerson isActive createdAt')
+          .sort({ createdAt: -1 })
+          .lean()
+      : Promise.resolve([]),
+    role === 'MANAGER'
+      ? Booking.aggregate([
+          { $match: { managerId: userId } },
+          { $group: { _id: '$bookingStatus', count: { $sum: 1 } } },
+        ])
+      : Promise.resolve([]),
   ]);
 
   const paid = paidAggregation[0];
+  const managedPackages = packages as Array<Record<string, unknown>>;
+  const bookingStatuses = Object.fromEntries(
+    (bookingsByStatus as Array<{ _id: string; count: number }>).map((row) => [
+      row._id,
+      row.count,
+    ]),
+  );
 
   return sendSuccess(res, {
     ...serializeUser(user as unknown as Record<string, unknown>),
@@ -94,8 +122,61 @@ export const getUserById = asyncHandler(async (req: Request, res: Response) => {
       bookingsAsCustomer: bookingCount,
       successfulPayments: paid?.paymentCount ?? 0,
       totalPaid: paid?.totalPaid ?? 0,
+      ...(role === 'MANAGER'
+        ? {
+            managedBookings: bookingCount,
+            managedPackages: managedPackages.length,
+            activePackages: managedPackages.filter((item) => item.isActive).length,
+            bookingsByStatus: bookingStatuses,
+          }
+        : {}),
     },
+    ...(role === 'MANAGER'
+      ? {
+          packages: managedPackages.map((item) => ({
+            id: String(item._id),
+            name: item.name,
+            category: item.category,
+            pricePerPerson: item.pricePerPerson,
+            isActive: item.isActive,
+            createdAt: item.createdAt,
+          })),
+        }
+      : {}),
   });
+});
+
+export const updateUserStatus = asyncHandler(async (req: Request, res: Response) => {
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'User not found');
+  }
+
+  if (req.user && String(req.user.id) === id) {
+    throw new AppError(400, 'You cannot deactivate or activate your own account');
+  }
+
+  const user = await User.findById(id);
+  if (!user) {
+    throw new AppError(404, 'User not found');
+  }
+
+  const { isActive } = validate(updateUserStatusSchema, req.body);
+  user.isActive = isActive;
+  await user.save();
+
+  const safeUser = await User.findById(user._id).select(USER_PUBLIC_FIELDS).lean();
+
+  return sendSuccess(
+    res,
+    serializeUser(safeUser as unknown as Record<string, unknown>),
+    {
+      message: isActive
+        ? 'User account activated successfully'
+        : 'User account deactivated successfully',
+    },
+  );
 });
 
 export const updateUserRole = asyncHandler(async (req: Request, res: Response) => {

@@ -100,11 +100,35 @@ async function createAuth() {
           defaultValue: '',
           input: true,
         },
+        isActive: {
+          type: 'boolean',
+          required: false,
+          defaultValue: true,
+          input: false,
+        },
       },
     },
 
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === '/sign-in/email') {
+          const body = (ctx.body ?? {}) as Record<string, unknown>;
+          const email =
+            typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+
+          if (email) {
+            const user = await db.collection('user').findOne({ email });
+            if (user?.isActive === false) {
+              throw new APIError('FORBIDDEN', {
+                code: 'ACCOUNT_DEACTIVATED',
+                message: 'This account has been deactivated. Contact an administrator.',
+              });
+            }
+          }
+
+          return;
+        }
+
         if (ctx.path !== '/sign-up/email') return;
 
         const body = (ctx.body ?? {}) as Record<string, unknown>;

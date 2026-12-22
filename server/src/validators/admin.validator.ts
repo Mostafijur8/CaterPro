@@ -10,3 +10,9 @@ export const updateUserRoleSchema = z.object({
       message: 'Role must be CUSTOMER, MANAGER, or ADMIN',
     })),
 });
+
+export const updateUserStatusSchema = z.object({
+  isActive: z.boolean({
+    error: 'isActive must be true or false',
+  }),
+});

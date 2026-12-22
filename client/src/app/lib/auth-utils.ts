@@ -33,6 +33,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   INVALID_ADDRESS: 'Enter your address (2–200 characters).',
   WEAK_PASSWORD: 'Use 8–128 characters with uppercase, lowercase, a number, and a symbol.',
   FIELD_NOT_ALLOWED: 'You cannot change that profile field.',
+  ACCOUNT_DEACTIVATED: 'This account has been deactivated. Contact an administrator.',
 };
 
 export function getNameValidationError(name: string): string | null {

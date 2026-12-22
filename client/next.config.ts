@@ -24,6 +24,14 @@ const nextConfig: NextConfig = {
         source: "/api/packages/:path*",
         destination: `${apiUrl}/api/packages/:path*`,
       },
+      {
+        source: "/api/categories",
+        destination: `${apiUrl}/api/categories`,
+      },
+      {
+        source: "/api/categories/:path*",
+        destination: `${apiUrl}/api/categories/:path*`,
+      },
     ];
   },
 };

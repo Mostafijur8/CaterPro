@@ -5,6 +5,7 @@ import { getDashboardNav } from '@/app/lib/dashboard-nav';
 import ManageManagers from './ManageManagers';
 import ManageCustomers from './ManageCustomers';
 import ManagePackages from './ManagePackages';
+import ManageCategories from './ManageCategories';
 
 export default async function AdminDashboardSectionPage({
   params,
@@ -29,6 +30,10 @@ export default async function AdminDashboardSectionPage({
 
   if (section === 'packages') {
     return <ManagePackages />;
+  }
+
+  if (section === 'categories') {
+    return <ManageCategories />;
   }
 
   return (

@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 interface CateringPackage {
   _id: string;
@@ -29,6 +30,18 @@ export default function PackageDetailsPage() {
   const [item, setItem] = useState<CateringPackage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const router = useRouter();
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingError, setBookingError] = useState('');
+  const [bookingSuccess, setBookingSuccess] = useState('');
+  const [booking, setBooking] = useState({
+    eventType: '',
+    eventDate: '',
+    eventLocation: '',
+    guestCount: '',
+    specialRequirements: '',
+  });
 
   useEffect(() => {
     const fetchPackage = async () => {
@@ -81,6 +94,68 @@ export default function PackageDetailsPage() {
       </main>
     );
   }
+
+  const submitBooking = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBookingError('');
+    setBookingSuccess('');
+
+    const guestCount = Number(booking.guestCount);
+    if (!Number.isInteger(guestCount) || guestCount < item.minGuests) {
+      setBookingError(`Minimum ${item.minGuests} guests are required.`);
+      return;
+    }
+
+    const eventDate = new Date(`${booking.eventDate}T12:00:00`);
+    if (Number.isNaN(eventDate.getTime()) || eventDate.getTime() <= Date.now()) {
+      setBookingError('Event date must be in the future.');
+      return;
+    }
+
+    setBookingLoading(true);
+
+    try {
+      const response = await fetch('/api/bookings', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          packageId: item._id,
+          eventType: booking.eventType.trim(),
+          eventDate: eventDate.toISOString(),
+          eventLocation: booking.eventLocation.trim(),
+          guestCount,
+          specialRequirements: booking.specialRequirements.trim(),
+        }),
+      });
+      const result = await response.json().catch(() => null);
+
+      if (response.status === 401) {
+        router.push(`/login?redirect=${encodeURIComponent(`/packages/${item._id}`)}`);
+        return;
+      }
+
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.message || 'Could not create booking.');
+      }
+
+      setBookingSuccess('Booking submitted successfully. Payment will be available after confirmation.');
+      setBookingOpen(false);
+      setBooking({
+        eventType: '',
+        eventDate: '',
+        eventLocation: '',
+        guestCount: '',
+        specialRequirements: '',
+      });
+    } catch (bookingError) {
+      setBookingError(
+        bookingError instanceof Error ? bookingError.message : 'Could not create booking.',
+      );
+    } finally {
+      setBookingLoading(false);
+    }
+  };
 
   return (
     <main className="min-h-screen bg-gray-50 px-5 py-14">
@@ -143,16 +218,149 @@ export default function PackageDetailsPage() {
               <p className="mt-3 text-sm text-gray-600">Minimum Guests: {item.minGuests}</p>
             </div>
 
+            {bookingSuccess && (
+              <p className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+                {bookingSuccess}
+              </p>
+            )}
+
             <button
-              disabled
-              className="mt-8 w-full cursor-not-allowed rounded-xl bg-gray-400 px-6 py-4 font-semibold text-white"
-              title="Booking feature is coming next"
+              type="button"
+              onClick={() => setBookingOpen(true)}
+              className="mt-8 w-full rounded-xl bg-orange-600 px-6 py-4 font-semibold text-white transition hover:bg-orange-700"
             >
-              Booking Coming Soon
+              Book This Package
             </button>
           </div>
         </div>
       </div>
+
+      {bookingOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="booking-form-title"
+        >
+          <form
+            onSubmit={submitBooking}
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="booking-form-title" className="text-lg font-bold text-gray-900">
+                  Book {item.name}
+                </h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  Estimated amount: ৳
+                  {(item.pricePerPerson * Math.max(Number(booking.guestCount) || item.minGuests, item.minGuests)).toLocaleString('en-BD')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBookingOpen(false)}
+                disabled={bookingLoading}
+                className="text-sm font-semibold text-gray-500"
+              >
+                Close
+              </button>
+            </div>
+
+            {bookingError && (
+              <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {bookingError}
+              </p>
+            )}
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-medium text-gray-700">
+                Event Type
+                <input
+                  value={booking.eventType}
+                  onChange={(event) => setBooking({ ...booking, eventType: event.target.value })}
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  placeholder="Wedding, Birthday..."
+                  className="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3"
+                />
+              </label>
+
+              <label className="text-sm font-medium text-gray-700">
+                Event Date
+                <input
+                  type="date"
+                  value={booking.eventDate}
+                  onChange={(event) => setBooking({ ...booking, eventDate: event.target.value })}
+                  required
+                  min={new Date(Date.now() + 86400000).toISOString().split('T')[0]}
+                  className="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3"
+                />
+              </label>
+            </div>
+
+            <label className="mt-4 block text-sm font-medium text-gray-700">
+              Event Location
+              <input
+                value={booking.eventLocation}
+                onChange={(event) => setBooking({ ...booking, eventLocation: event.target.value })}
+                required
+                minLength={2}
+                maxLength={255}
+                placeholder="Venue or address"
+                className="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3"
+              />
+            </label>
+
+            <label className="mt-4 block text-sm font-medium text-gray-700">
+              Number of Guests
+              <input
+                type="number"
+                value={booking.guestCount}
+                onChange={(event) => setBooking({ ...booking, guestCount: event.target.value })}
+                required
+                min={item.minGuests}
+                className="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3"
+              />
+              <span className="mt-1 block text-xs text-gray-400">
+                Minimum {item.minGuests} guests
+              </span>
+            </label>
+
+            <label className="mt-4 block text-sm font-medium text-gray-700">
+              Special Requirements
+              <textarea
+                value={booking.specialRequirements}
+                onChange={(event) =>
+                  setBooking({ ...booking, specialRequirements: event.target.value })
+                }
+                maxLength={2000}
+                rows={4}
+                placeholder="Dietary requirements or setup requests"
+                className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2"
+              />
+            </label>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setBookingOpen(false)}
+                disabled={bookingLoading}
+                className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={bookingLoading}
+                className="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {bookingLoading ? 'Submitting...' : 'Submit Booking'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </main>
   );
 }

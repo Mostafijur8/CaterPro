@@ -18,6 +18,7 @@ export default function Navbar() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user ?? null;
+  const dashboardHref = user ? getDashboardPath(user.role) : '/dashboard';
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -82,6 +83,12 @@ export default function Navbar() {
               {link.label}
             </Link>
           ))}
+          <Link
+            href={dashboardHref}
+            className="text-sm font-semibold text-gray-700 transition hover:text-orange-600"
+          >
+            Dashboard
+          </Link>
         </div>
 
         <div className="hidden items-center gap-3 lg:flex">
@@ -224,6 +231,13 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
+            <Link
+              href={dashboardHref}
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-3 text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600"
+            >
+              Dashboard
+            </Link>
 
             <div className="mt-3 border-t border-gray-100 pt-4">
               {isPending ? (
@@ -248,13 +262,6 @@ export default function Navbar() {
                       <p className="truncate text-xs text-gray-400">{user.email}</p>
                     </div>
                   </div>
-                  <Link
-                    href={getDashboardPath(user.role)}
-                    onClick={() => setMobileOpen(false)}
-                    className="block rounded-lg px-3 py-3 text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600"
-                  >
-                    Dashboard
-                  </Link>
                   {logoutError && (
                     <p
                       className="mt-1 px-3 py-1.5 text-xs font-medium text-red-600"

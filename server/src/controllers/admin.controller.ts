@@ -382,7 +382,7 @@ export const getDashboardStats = asyncHandler(async (_req: Request, res: Respons
     ContactMessage.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
   ]);
 
-  const roleCounts = { CUSTOMER: 0, MANAGER: 0, ADMIN: 0 };
+  const roleCounts = { CUSTOMER: 0, MANAGER: 0, CATERING_MANAGER: 0, ADMIN: 0 };
 
   for (const row of usersByRole) {
     const role = normalizeRole(row._id);

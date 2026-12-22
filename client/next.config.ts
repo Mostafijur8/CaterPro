@@ -48,6 +48,14 @@ const nextConfig: NextConfig = {
         source: "/api/admin/:path*",
         destination: `${apiUrl}/api/admin/:path*`,
       },
+      {
+        source: "/api/manager-applications",
+        destination: `${apiUrl}/api/manager-applications`,
+      },
+      {
+        source: "/api/manager-applications/:path*",
+        destination: `${apiUrl}/api/manager-applications/:path*`,
+      },
     ];
   },
 };

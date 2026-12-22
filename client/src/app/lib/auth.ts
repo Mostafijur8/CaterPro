@@ -72,6 +72,14 @@ async function createAuth() {
       },
     },
 
+    account: {
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ['google'],
+        requireLocalEmailVerified: false,
+      },
+    },
+
     user: {
       additionalFields: {
         role: {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 
 interface CateringPackage {
@@ -19,10 +19,21 @@ interface PackagesResponse {
   message?: string;
 }
 
+type SortOption = 'default' | 'price-asc' | 'price-desc';
+
+const PAGE_SIZE = 6;
+
 export default function PackagesPage() {
   const [packages, setPackages] = useState<CateringPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [sort, setSort] = useState<SortOption>('default');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     const fetchPackages = async () => {
@@ -56,6 +67,59 @@ export default function PackagesPage() {
     fetchPackages();
   }, []);
 
+  const categories = useMemo(
+    () => Array.from(new Set(packages.map((item) => item.category))).sort(),
+    [packages],
+  );
+
+  const filteredPackages = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const parsedMin = minPrice.trim() === '' ? null : Number(minPrice);
+    const parsedMax = maxPrice.trim() === '' ? null : Number(maxPrice);
+
+    const result = packages.filter((item) => {
+      if (term && !item.name.toLowerCase().includes(term)) return false;
+      if (category && item.category !== category) return false;
+      if (parsedMin !== null && Number.isFinite(parsedMin) && item.pricePerPerson < parsedMin) {
+        return false;
+      }
+      if (parsedMax !== null && Number.isFinite(parsedMax) && item.pricePerPerson > parsedMax) {
+        return false;
+      }
+      return true;
+    });
+
+    if (sort === 'price-asc') {
+      return [...result].sort((a, b) => a.pricePerPerson - b.pricePerPerson);
+    }
+
+    if (sort === 'price-desc') {
+      return [...result].sort((a, b) => b.pricePerPerson - a.pricePerPerson);
+    }
+
+    return result;
+  }, [packages, search, category, minPrice, maxPrice, sort]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPackages.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const visiblePackages = filteredPackages.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+
+  const hasActiveFilters = Boolean(
+    search.trim() || category || minPrice || maxPrice || sort !== 'default',
+  );
+
+  const clearFilters = () => {
+    setSearch('');
+    setCategory('');
+    setMinPrice('');
+    setMaxPrice('');
+    setSort('default');
+    setPage(1);
+  };
+
   return (
     <main className="min-h-screen bg-gray-50 px-5 py-16">
       <div className="mx-auto max-w-7xl">
@@ -85,48 +149,210 @@ export default function PackagesPage() {
         )}
 
         {!loading && !error && packages.length > 0 && (
-          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {packages.map((item) => (
-              <article
-                key={item._id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-              >
-                {item.images?.[0] ? (
-                  <img src={item.images[0]} alt={item.name} className="h-52 w-full object-cover" />
-                ) : (
-                  <div className="flex h-52 items-center justify-center bg-gray-100 text-gray-400">
-                    No Image Available
-                  </div>
+          <>
+            <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
+                <label className="block text-sm font-medium text-gray-700">
+                  Search
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(event) => {
+                      setSearch(event.target.value);
+                      setPage(1);
+                    }}
+                    placeholder="Search by package name"
+                    className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                  />
+                </label>
+
+                <label className="block text-sm font-medium text-gray-700">
+                  Category
+                  <select
+                    value={category}
+                    onChange={(event) => {
+                      setCategory(event.target.value);
+                      setPage(1);
+                    }}
+                    className="mt-1.5 w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                  >
+                    <option value="">All categories</option>
+                    {categories.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block text-sm font-medium text-gray-700">
+                  Min price (৳)
+                  <input
+                    type="number"
+                    min="0"
+                    value={minPrice}
+                    onChange={(event) => {
+                      setMinPrice(event.target.value);
+                      setPage(1);
+                    }}
+                    placeholder="Min"
+                    className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                  />
+                </label>
+
+                <label className="block text-sm font-medium text-gray-700">
+                  Max price (৳)
+                  <input
+                    type="number"
+                    min="0"
+                    value={maxPrice}
+                    onChange={(event) => {
+                      setMaxPrice(event.target.value);
+                      setPage(1);
+                    }}
+                    placeholder="Max"
+                    className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                  />
+                </label>
+
+                <label className="block text-sm font-medium text-gray-700">
+                  Sort by price
+                  <select
+                    value={sort}
+                    onChange={(event) => {
+                      setSort(event.target.value as SortOption);
+                      setPage(1);
+                    }}
+                    className="mt-1.5 w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-normal text-gray-800 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                  >
+                    <option value="default">Default (Newest)</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc">Price: High to Low</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                <p className="text-sm text-gray-600">
+                  Showing{' '}
+                  <span className="font-semibold text-gray-900">
+                    {filteredPackages.length}
+                  </span>{' '}
+                  of <span className="font-semibold text-gray-900">{packages.length}</span>{' '}
+                  available packages
+                </p>
+
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  disabled={!hasActiveFilters}
+                  className="rounded-lg border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            </div>
+
+            {filteredPackages.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-gray-300 bg-white p-12 text-center">
+                <h2 className="text-xl font-semibold text-gray-800">No Matching Packages</h2>
+                <p className="mt-2 text-gray-500">
+                  Try adjusting your search or clearing the applied filters.
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+                {visiblePackages.map((item) => (
+                  <article
+                    key={item._id}
+                    className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                  >
+                    {item.images?.[0] ? (
+                      <img
+                        src={item.images[0]}
+                        alt={item.name}
+                        className="h-52 w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-52 items-center justify-center bg-gray-100 text-gray-400">
+                        No Image Available
+                      </div>
+                    )}
+
+                    <div className="flex flex-1 flex-col p-5">
+                      <span className="w-fit rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-600">
+                        {item.category}
+                      </span>
+
+                      <h2 className="mt-4 text-xl font-bold text-gray-900">{item.name}</h2>
+
+                      <p className="mt-2 line-clamp-3 text-sm text-gray-600">
+                        {item.description}
+                      </p>
+
+                      <div className="mt-5 flex items-center justify-between border-t pt-4">
+                        <div>
+                          <p className="text-xs text-gray-500">Price per person</p>
+                          <p className="text-xl font-bold text-orange-600">
+                            ৳{item.pricePerPerson}
+                          </p>
+                        </div>
+
+                        <p className="text-sm text-gray-500">Min. {item.minGuests} guests</p>
+                      </div>
+
+                      <Link
+                        href={`/packages/${item._id}`}
+                        className="mt-5 block w-full rounded-lg bg-orange-600 px-4 py-3 text-center font-semibold text-white transition hover:bg-orange-700"
+                      >
+                        View Details
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            {totalPages > 1 && (
+              <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Previous
+                </button>
+
+                {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+                  (pageNumber) => (
+                    <button
+                      key={pageNumber}
+                      type="button"
+                      onClick={() => setPage(pageNumber)}
+                      aria-current={pageNumber === currentPage ? 'page' : undefined}
+                      className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                        pageNumber === currentPage
+                          ? 'bg-orange-600 text-white'
+                          : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      {pageNumber}
+                    </button>
+                  ),
                 )}
 
-                <div className="flex flex-1 flex-col p-5">
-                  <span className="w-fit rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-600">
-                    {item.category}
-                  </span>
-
-                  <h2 className="mt-4 text-xl font-bold text-gray-900">{item.name}</h2>
-
-                  <p className="mt-2 line-clamp-3 text-sm text-gray-600">{item.description}</p>
-
-                  <div className="mt-5 flex items-center justify-between border-t pt-4">
-                    <div>
-                      <p className="text-xs text-gray-500">Price per person</p>
-                      <p className="text-xl font-bold text-orange-600">৳{item.pricePerPerson}</p>
-                    </div>
-
-                    <p className="text-sm text-gray-500">Min. {item.minGuests} guests</p>
-                  </div>
-
-                  <Link
-                    href={`/packages/${item._id}`}
-                    className="mt-5 block w-full rounded-lg bg-orange-600 px-4 py-3 text-center font-semibold text-white transition hover:bg-orange-700"
-                  >
-                    View Details
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
+                <button
+                  type="button"
+                  onClick={() => setPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </main>

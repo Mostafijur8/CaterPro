@@ -209,14 +209,17 @@ export default function Navbar() {
       </nav>
 
       {mobileOpen && (
-        <div className="border-t border-gray-100 bg-white lg:hidden">
-          <div className="mx-auto max-h-[calc(100dvh-5rem)] max-w-7xl overflow-y-auto px-5 py-4">
+        <div
+          className="absolute right-4 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl lg:hidden"
+          aria-label="Mobile navigation"
+        >
+          <div className="max-h-[calc(100dvh-6rem)] overflow-y-auto p-2">
             {navLinks.map((link) => (
               <Link
                 key={link.label}
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
-                className={`block rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+                className={`block rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
                   isActive(link.href)
                     ? 'bg-orange-50 text-orange-700'
                     : 'text-gray-700 hover:bg-orange-50 hover:text-orange-700'
@@ -228,15 +231,15 @@ export default function Navbar() {
             <Link
               href={dashboardHref}
               onClick={() => setMobileOpen(false)}
-              className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-orange-50 hover:text-orange-700"
+              className="block rounded-xl px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-orange-50 hover:text-orange-700"
             >
               Dashboard
             </Link>
 
-            <div className="mt-3 border-t border-gray-100 pt-3">
+            <div className="mt-2 border-t border-gray-100 pt-2">
               {isPending ? (
                 <div className="flex items-center gap-3 px-3 py-2" role="status" aria-label="Checking your session">
-                  <span className="h-10 w-10 animate-pulse rounded-full bg-gray-200" />
+                  <span className="h-9 w-9 animate-pulse rounded-full bg-gray-200" />
                   <span className="h-4 w-32 animate-pulse rounded-full bg-gray-200" />
                 </div>
               ) : user ? (
@@ -246,22 +249,22 @@ export default function Navbar() {
                     <img
                       src={user.image || '/profile-avatar.svg'}
                       alt=""
-                      className="h-10 w-10 rounded-full object-cover"
+                      className="h-9 w-9 rounded-full object-cover"
                     />
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-gray-900">{user.name}</p>
+                      <p className="truncate text-sm font-semibold text-gray-900">{user.name}</p>
                       <p className="truncate text-xs text-gray-500">{user.email}</p>
                     </div>
                   </div>
                   <Link
                     href={`${getDashboardPath(user.role)}/profile`}
                     onClick={() => setMobileOpen(false)}
-                    className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-orange-50 hover:text-orange-700"
+                    className="block rounded-xl px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-orange-50 hover:text-orange-700"
                   >
                     Update Profile
                   </Link>
                   {logoutError && (
-                    <p className="mt-1 px-3 py-1.5 text-xs font-medium text-red-600" role="alert">
+                    <p className="mt-1 px-3 py-1 text-xs font-medium text-red-600" role="alert">
                       {logoutError}
                     </p>
                   )}
@@ -269,17 +272,25 @@ export default function Navbar() {
                     type="button"
                     onClick={() => void logout()}
                     disabled={isLoggingOut}
-                    className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isLoggingOut ? 'Signing out...' : 'Logout'}
                   </button>
                 </>
               ) : (
-                <div className="grid grid-cols-2 gap-3 px-1">
-                  <Link href="/login" onClick={() => setMobileOpen(false)} className="btn btn-neutral">
+                <div className="grid grid-cols-2 gap-2 px-1 pb-1">
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="btn btn-neutral px-3 py-2 text-xs"
+                  >
                     Login
                   </Link>
-                  <Link href="/register" onClick={() => setMobileOpen(false)} className="btn btn-primary">
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileOpen(false)}
+                    className="btn btn-primary px-3 py-2 text-xs"
+                  >
                     Register
                   </Link>
                 </div>

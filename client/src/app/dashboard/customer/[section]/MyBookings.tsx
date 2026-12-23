@@ -129,8 +129,8 @@ export default function MyBookings() {
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-gray-900">Booking History</h3>
+          <div className="min-w-0">
+            <h3 className="break-words text-base font-bold leading-tight text-gray-900 sm:text-lg">Booking History</h3>
             <p className="text-sm text-gray-500">{bookings.length} bookings</p>
           </div>
           <div className="flex gap-2">

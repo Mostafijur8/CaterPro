@@ -45,7 +45,8 @@ export default function ProfileAvatar({
       <img
         src={image!.trim()}
         alt=""
-        className={`${sizeClass} shrink-0 rounded-full border-2 border-white object-cover object-center shadow-md ${className}`}
+        className={`${sizeClass} block aspect-square shrink-0 overflow-hidden rounded-full border-2 border-white object-cover object-center shadow-md ${className}`}
+        style={{ objectFit: 'cover', objectPosition: 'center' }}
         onError={() => setImageFailed(true)}
         referrerPolicy="no-referrer"
       />

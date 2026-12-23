@@ -5,6 +5,7 @@ import Link from 'next/link';
 import DashboardIcon from '@/app/components/dashboard/icons';
 import StatusBadge from '@/app/components/dashboard/StatusBadge';
 import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
+import { authorizedFetch } from '@/app/lib/authorized-fetch';
 
 interface BookingRecord {
   _id: string;
@@ -29,7 +30,7 @@ interface ApiResponse<T> {
 }
 
 async function apiRequest<T>(path: string, options?: RequestInit): Promise<ApiResponse<T>> {
-  const response = await fetch(path, {
+  const response = await authorizedFetch(path, {
     ...options,
     credentials: 'include',
     cache: 'no-store',

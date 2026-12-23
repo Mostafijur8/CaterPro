@@ -1,4 +1,4 @@
-import { inferAdditionalFields } from 'better-auth/client/plugins';
+import { inferAdditionalFields, jwtClient } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
 import type { AppAuth } from './auth';
 
@@ -6,5 +6,5 @@ import type { AppAuth } from './auth';
 // fixed absolute URL breaks local development, preview deployments, and any
 // alternate domain because the browser request becomes cross-origin.
 export const authClient = createAuthClient({
-  plugins: [inferAdditionalFields<AppAuth>()],
+  plugins: [inferAdditionalFields<AppAuth>(), jwtClient()],
 });

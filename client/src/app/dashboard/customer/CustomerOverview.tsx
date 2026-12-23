@@ -5,6 +5,7 @@ import Link from 'next/link';
 import DashboardIcon, { type DashboardIconName } from '@/app/components/dashboard/icons';
 import { ColorfulBarChart, DonutChart } from '@/app/components/dashboard/DashboardCharts';
 import StatusBadge from '@/app/components/dashboard/StatusBadge';
+import { authorizedFetch } from '@/app/lib/authorized-fetch';
 
 interface BookingRecord {
   _id: string;
@@ -34,8 +35,8 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
     const load = async () => {
       try {
         const [bookingsRes, paymentsRes] = await Promise.all([
-          fetch('/api/bookings/my-bookings?limit=100', { credentials: 'include', cache: 'no-store' }),
-          fetch('/api/payments/history?limit=100', { credentials: 'include', cache: 'no-store' }),
+          authorizedFetch('/api/bookings/my-bookings?limit=100', { cache: 'no-store' }),
+          authorizedFetch('/api/payments/history?limit=100', { cache: 'no-store' }),
         ]);
         const [bookingsJson, paymentsJson] = await Promise.all([
           bookingsRes.json(),

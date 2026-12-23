@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
 import ImageInput from '@/app/components/ImageInput';
 import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
+import { authorizedFetch } from '@/app/lib/authorized-fetch';
 
 interface ManagedPackage {
   _id: string;
@@ -115,7 +116,7 @@ async function parseResponse<T extends { success: boolean; message?: string; err
 }
 
 async function fetchManagerPackages() {
-  const response = await fetch(`${PACKAGES_ENDPOINT}?mine=true&limit=100`, {
+  const response = await authorizedFetch(`${PACKAGES_ENDPOINT}?mine=true&limit=100`, {
     credentials: 'include',
     cache: 'no-store',
   });
@@ -279,7 +280,7 @@ export default function ManagePackages() {
         additionalInfo: form.additionalInfo.trim(),
       };
 
-      const response = await fetch(
+      const response = await authorizedFetch(
         editingPackage ? `${PACKAGES_ENDPOINT}/${editingPackage._id}` : PACKAGES_ENDPOINT,
         {
           method: editingPackage ? 'PATCH' : 'POST',
@@ -326,7 +327,7 @@ export default function ManagePackages() {
     setNotice(null);
 
     try {
-      const response = await fetch(`${PACKAGES_ENDPOINT}/${item._id}`, {
+      const response = await authorizedFetch(`${PACKAGES_ENDPOINT}/${item._id}`, {
         method: 'DELETE',
         credentials: 'include',
       });

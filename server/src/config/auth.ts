@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { jwt } from 'better-auth/plugins';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 import { MongoClient } from 'mongodb';
 
@@ -50,6 +51,25 @@ async function createAuth() {
     database: mongodbAdapter(db, {
       client,
     }),
+    plugins: [
+      jwt({
+        jwt: {
+          issuer:
+            process.env.BETTER_AUTH_URL ||
+            process.env.NEXT_PUBLIC_APP_URL ||
+            process.env.CLIENT_URL ||
+            'http://localhost:3000',
+          audience:
+            process.env.BETTER_AUTH_URL ||
+            process.env.NEXT_PUBLIC_APP_URL ||
+            process.env.CLIENT_URL ||
+            'http://localhost:3000',
+          definePayload: async ({ user }) => ({
+            role: typeof user.role === 'string' ? user.role : 'CUSTOMER',
+          }),
+        },
+      }),
+    ],
     secret,
     baseURL:
       process.env.BETTER_AUTH_URL ||

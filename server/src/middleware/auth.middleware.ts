@@ -1,8 +1,54 @@
 import type { NextFunction, Request, Response } from 'express';
 import { fromNodeHeaders } from 'better-auth/node';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { getAuth } from '../config/auth.js';
+import User from '../models/user.model.js';
 import { sendError } from '../utils/http.js';
-import { normalizeRole, type AppRole, type AuthUser } from '../utils/roles.js';
+import { normalizeRole, type AuthUser } from '../utils/roles.js';
+
+const authBaseUrl = (
+  process.env.BETTER_AUTH_URL ||
+  process.env.NEXT_PUBLIC_APP_URL ||
+  process.env.CLIENT_URL ||
+  'http://localhost:3000'
+).replace(/\/$/, '');
+const jwks = createRemoteJWKSet(new URL('/api/auth/jwks', authBaseUrl));
+const jwtAudience = authBaseUrl;
+const jwtIssuer = authBaseUrl;
+
+async function resolveBearerUser(req: Request): Promise<AuthUser | null> {
+  const header = req.headers.authorization;
+  if (!header) return null;
+
+  const [scheme, token] = header.split(/\s+/, 2);
+  if (scheme?.toLowerCase() !== 'bearer' || !token) {
+    throw new Error('Invalid Authorization header');
+  }
+
+  const { payload } = await jwtVerify(token, jwks, {
+    issuer: jwtIssuer,
+    audience: jwtAudience,
+  });
+
+  if (!payload.sub) return null;
+
+  const user = await User.findById(payload.sub)
+    .select('name email role phone address image emailVerified isActive')
+    .lean();
+
+  if (!user || user.isActive === false) return null;
+
+  return {
+    id: String(user._id),
+    name: user.name ?? '',
+    email: user.email ?? '',
+    role: normalizeRole(user.role),
+    phone: user.phone,
+    address: user.address,
+    image: user.image ?? null,
+    emailVerified: Boolean(user.emailVerified),
+  };
+}
 
 function getAlternateCookieHeader(cookieHeader: string | null) {
   if (!cookieHeader) return null;
@@ -61,12 +107,17 @@ async function resolveAuthUser(req: Request): Promise<AuthUser | null> {
  * Attaches req.user when a valid Better Auth session exists; otherwise
  * continues as an anonymous request.
  */
-export async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+export async function optionalAuth(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await resolveAuthUser(req);
+    const user = req.headers.authorization
+      ? await resolveBearerUser(req)
+      : await resolveAuthUser(req);
     if (user) req.user = user;
     next();
   } catch (error) {
+    if (req.headers.authorization) {
+      return sendError(res, 401, 'Invalid or expired authentication token.');
+    }
     console.error('Optional auth resolution failed:', error);
     next();
   }
@@ -77,7 +128,10 @@ export async function optionalAuth(req: Request, _res: Response, next: NextFunct
  */
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await resolveAuthUser(req);
+    const header = req.headers.authorization;
+    const user = header
+      ? await resolveBearerUser(req)
+      : await resolveAuthUser(req);
 
     if (!user) {
       return sendError(res, 401, 'Authentication required. Please sign in first.');
@@ -86,25 +140,12 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     req.user = user;
     next();
   } catch (error) {
+    if (req.headers.authorization) {
+      return sendError(res, 401, 'Invalid or expired authentication token.');
+    }
     next(error);
   }
 }
 
-/**
- * Restricts access to one or more roles. Must be used after requireAuth.
- */
-export function requireRole(...roles: AppRole[]) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return sendError(res, 401, 'Authentication required. Please sign in first.');
-    }
+export { requireRole } from './role.middleware.js';
 
-    const role = normalizeRole(req.user.role);
-
-    if (!roles.includes(role)) {
-      return sendError(res, 403, 'You do not have permission to perform this action.');
-    }
-
-    next();
-  };
-}

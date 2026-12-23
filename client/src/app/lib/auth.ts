@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { jwt } from 'better-auth/plugins';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 import {
   getAddressValidationError,
@@ -42,6 +43,17 @@ async function createAuth() {
     database: mongodbAdapter(db, {
       client,
     }),
+    plugins: [
+      jwt({
+        jwt: {
+          issuer: appUrl,
+          audience: appUrl,
+          definePayload: async ({ user }) => ({
+            role: typeof user.role === 'string' ? user.role : 'CUSTOMER',
+          }),
+        },
+      }),
+    ],
     baseURL: {
       allowedHosts: Array.from(allowedHosts),
       fallback: appUrl,

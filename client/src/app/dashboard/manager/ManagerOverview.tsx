@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import DashboardIcon, { type DashboardIconName } from '@/app/components/dashboard/icons';
 import { ColorfulBarChart, DonutChart } from '@/app/components/dashboard/DashboardCharts';
+import { authorizedFetch } from '@/app/lib/authorized-fetch';
 
 interface Stats {
   packages: number;
@@ -24,9 +25,9 @@ export default function ManagerOverview() {
     void (async () => {
       try {
         const [packagesRes, bookingsRes, paymentsRes] = await Promise.all([
-          fetch('/api/packages?mine=true&includeInactive=true&limit=100', { credentials: 'include', cache: 'no-store' }),
-          fetch('/api/bookings/manager?limit=100', { credentials: 'include', cache: 'no-store' }),
-          fetch('/api/payments?limit=100', { credentials: 'include', cache: 'no-store' }),
+          authorizedFetch('/api/packages?mine=true&includeInactive=true&limit=100', { cache: 'no-store' }),
+          authorizedFetch('/api/bookings/manager?limit=100', { cache: 'no-store' }),
+          authorizedFetch('/api/payments?limit=100', { cache: 'no-store' }),
         ]);
         const [packages, bookings, payments] = await Promise.all([
           packagesRes.json(),

@@ -110,6 +110,7 @@ export default function AdminProfile() {
             onChange={setImage}
             placeholder="https://example.com/profile.jpg"
             className="sm:col-span-2"
+            previewShape="circle"
           />
         </div>
         <button

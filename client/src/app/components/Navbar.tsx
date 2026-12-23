@@ -14,6 +14,30 @@ const navLinks = [
   { label: 'Contact', href: '/contact' },
 ];
 
+function getInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || 'U';
+}
+
+function NavbarAvatar({ name, image, size = 'h-9 w-9' }: { name: string; image?: string | null; size?: string }) {
+  if (image) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={image} alt="" className={`${size} shrink-0 rounded-full object-cover`} />
+    );
+  }
+
+  return (
+    <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-700`} aria-hidden="true">
+      {getInitials(name)}
+    </span>
+  );
+}
+
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
@@ -119,12 +143,7 @@ export default function Navbar() {
                 aria-expanded={profileOpen}
                 aria-haspopup="menu"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={user.image || '/profile-avatar.svg'}
-                  alt=""
-                  className="h-9 w-9 rounded-full object-cover"
-                />
+                <NavbarAvatar name={user.name || ''} image={user.image} />
                 <span className="max-w-28 truncate">{user.name?.trim() || 'User'}</span>
                 <svg className="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                   <path
@@ -244,12 +263,7 @@ export default function Navbar() {
               ) : user ? (
                 <>
                   <div className="mb-1 flex items-center gap-3 px-3 py-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={user.image || '/profile-avatar.svg'}
-                      alt=""
-                      className="h-9 w-9 rounded-full object-cover"
-                    />
+                    <NavbarAvatar name={user.name || ''} image={user.image} />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-gray-900">{user.name?.trim() || 'User'}</p>
                     </div>

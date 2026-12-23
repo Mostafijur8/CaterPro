@@ -13,6 +13,7 @@ interface ImageInputProps {
   placeholder?: string;
   helperText?: string;
   className?: string;
+  previewShape?: 'rectangle' | 'circle';
 }
 
 export default function ImageInput({
@@ -23,6 +24,7 @@ export default function ImageInput({
   placeholder = 'https://example.com/image.jpg',
   helperText,
   className = '',
+  previewShape = 'rectangle',
 }: ImageInputProps) {
   const inputId = useId();
   const [mode, setMode] = useState<ImageSourceMode>(() =>
@@ -185,12 +187,22 @@ export default function ImageInput({
       {helperText && !error && <p className="mt-1.5 text-xs text-gray-500">{helperText}</p>}
 
       {value && (
-        <div className="mt-3 overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+        <div
+          className={
+            previewShape === 'circle'
+              ? 'mt-3 flex h-48 w-48 items-center justify-center justify-self-start overflow-hidden rounded-full border border-gray-200 bg-gray-50 p-2'
+              : 'mt-3 flex min-h-48 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50 p-2'
+          }
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={value}
             alt={`${label} preview`}
-            className="h-32 w-full object-cover"
+            className={
+              previewShape === 'circle'
+                ? 'h-full w-full rounded-full object-cover'
+                : 'max-h-64 w-full object-contain'
+            }
           />
         </div>
       )}

@@ -49,7 +49,7 @@ function Avatar({ user, className }: { user: DashboardUser; className: string })
   if (user.image) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={user.image} alt="" className={`${className} rounded-full object-cover`} />
+      <img src={user.image} alt="" className={`${className} shrink-0 rounded-full object-cover`} />
     );
   }
 

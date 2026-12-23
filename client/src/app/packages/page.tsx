@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
@@ -25,7 +25,7 @@ type SortOption = 'default' | 'price-asc' | 'price-desc';
 const PAGE_SIZE = 6;
 const FALLBACK_PACKAGE_IMAGE = '/images/hero-dish.jpg';
 
-export default function PackagesPage() {
+function PackagesContent() {
   const searchParams = useSearchParams();
   const initialCategory = searchParams.get('category')?.trim() || '';
   const [packages, setPackages] = useState<CateringPackage[]>([]);
@@ -373,5 +373,13 @@ export default function PackagesPage() {
         )}
       </div>
     </main>
+  );
+}
+
+export default function PackagesPage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-[#fffbf7] px-5 py-14"><div className="mx-auto max-w-7xl"><p className="text-center text-sm text-gray-500">Loading packages...</p></div></main>}>
+      <PackagesContent />
+    </Suspense>
   );
 }

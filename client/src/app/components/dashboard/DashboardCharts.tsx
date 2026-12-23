@@ -78,7 +78,7 @@ function formatMonthLabel(label: string): string {
 
 function EmptyChart({ message }: { message: string }) {
   return (
-    <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 text-center text-sm text-gray-500">
+    <div className="flex h-24 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 px-3 text-center text-[11px] text-gray-500 sm:h-32 sm:rounded-xl sm:px-4 sm:text-xs">
       {message}
     </div>
   );
@@ -133,8 +133,8 @@ export function AreaChart({
   }
 
   const width = 620;
-  const height = 270;
-  const padding = { top: 24, right: 24, bottom: 44, left: 68 };
+  const height = 200;
+  const padding = { top: 14, right: 16, bottom: 30, left: 52 };
   const plotWidth = width - padding.left - padding.right;
   const plotHeight = height - padding.top - padding.bottom;
   const baselineY = padding.top + plotHeight;
@@ -165,7 +165,7 @@ export function AreaChart({
     <div className="overflow-x-auto pb-1">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="h-auto min-w-[440px] w-full"
+        className="h-auto min-w-[250px] w-full sm:min-w-[300px]"
         role="img"
         aria-label={ariaLabel}
       >
@@ -198,10 +198,10 @@ export function AreaChart({
                 strokeDasharray={tick === 0 ? undefined : '4 5'}
               />
               <text
-                x={padding.left - 10}
-                y={y + 4}
+                x={padding.left - 8}
+                y={y + 3.5}
                 textAnchor="end"
-                fontSize="11"
+                fontSize="10"
                 fill="#94a3b8"
               >
                 {compactValue(tickValue)}
@@ -217,7 +217,7 @@ export function AreaChart({
             d={linePath}
             fill="none"
             stroke={`url(#${gradientId}-stroke)`}
-            strokeWidth="3"
+            strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -225,23 +225,23 @@ export function AreaChart({
 
         {points.map((point, index) => (
           <g key={`${point.label}-${index}`}>
-            <circle cx={point.x} cy={point.y} r="11" fill="transparent">
+            <circle cx={point.x} cy={point.y} r="9" fill="transparent">
               <title>{`${formatMonthLabel(point.label)}: ${formatValue(point.value)}`}</title>
             </circle>
             <circle
               cx={point.x}
               cy={point.y}
-              r="4.5"
+              r="3.5"
               fill="#ffffff"
               stroke={point.color}
-              strokeWidth="3"
+              strokeWidth="2"
             />
             {(index % labelStep === 0 || index === points.length - 1) && (
               <text
                 x={point.x}
-                y={height - 12}
+                y={height - 8}
                 textAnchor="middle"
-                fontSize="11"
+                fontSize="10"
                 fill="#64748b"
               >
                 {formatMonthLabel(point.label)}
@@ -277,7 +277,7 @@ export function ColorfulBarChart({
 
   return (
     <div
-      className="flex h-60 items-stretch gap-2 overflow-x-auto px-0.5 pb-1"
+      className="flex h-32 items-stretch gap-1 overflow-x-auto px-0.5 pb-1 sm:h-40 sm:gap-1.5"
       role="img"
       aria-label={ariaLabel}
     >
@@ -288,30 +288,30 @@ export function ColorfulBarChart({
         return (
           <div
             key={`${item.label}-${index}`}
-            className="flex min-w-[52px] flex-1 flex-col items-center justify-end gap-2"
+            className="flex min-w-[34px] flex-1 flex-col items-center justify-end gap-1 sm:min-w-[40px] sm:gap-1.5"
           >
             <span
-              className="text-[11px] font-bold text-gray-700"
+              className="text-[9px] font-bold text-gray-700 sm:text-[10px]"
               title={formatValue(item.value)}
             >
               {compactValue(item.value)}
             </span>
-            <div className="flex w-full flex-1 items-end justify-center rounded-xl border border-slate-100 bg-slate-50/80 px-2 py-2">
-              <div className="flex h-full w-full max-w-11 items-end">
+            <div className="flex w-full flex-1 items-end justify-center rounded-md border border-slate-100 bg-slate-50/80 px-1 py-1 sm:rounded-lg sm:px-1.5 sm:py-1.5">
+              <div className="flex h-full w-full max-w-5 items-end sm:max-w-8">
                 <div
-                  className="w-full rounded-t-lg transition-[filter] duration-200 hover:brightness-90"
+                  className="w-full rounded-t transition-[filter] duration-200 hover:brightness-90 sm:rounded-t-md"
                   style={{
                     height: `${heightPercent}%`,
-                    minHeight: '8px',
+                    minHeight: '5px',
                     backgroundColor: color,
-                    boxShadow: `0 8px 18px -10px ${color}`,
+                    boxShadow: `0 6px 14px -10px ${color}`,
                   }}
                   title={`${item.label}: ${formatValue(item.value)}`}
                 />
               </div>
             </div>
             <span
-              className="max-w-full truncate text-[11px] font-medium text-gray-500"
+              className="max-w-full truncate text-[9px] font-medium text-gray-500 sm:text-[10px]"
               title={item.label}
             >
               {item.label}
@@ -372,11 +372,11 @@ export function DonutChart({
 
   return (
     <div
-      className="grid items-center gap-5 sm:grid-cols-[minmax(0,170px)_minmax(0,1fr)]"
+      className="grid items-center gap-2 sm:grid-cols-[minmax(0,128px)_minmax(0,1fr)] sm:gap-3"
       role="img"
       aria-label={ariaLabel}
     >
-      <div className="mx-auto w-40 sm:w-full">
+      <div className="mx-auto w-28 sm:w-full">
         <svg viewBox="0 0 200 200" className="h-auto w-full">
           <circle
             cx="100"
@@ -405,18 +405,18 @@ export function DonutChart({
           </g>
           <text
             x="100"
-            y="94"
+            y="91"
             textAnchor="middle"
-            fontSize="10"
+            fontSize="14"
             fill="#94a3b8"
           >
             {centerLabel}
           </text>
           <text
             x="100"
-            y="117"
+            y="120"
             textAnchor="middle"
-            fontSize="20"
+            fontSize="27"
             fontWeight="700"
             fill="#1f2937"
           >
@@ -425,25 +425,25 @@ export function DonutChart({
         </svg>
       </div>
 
-      <ul className="space-y-2.5">
+      <ul className="space-y-1 sm:space-y-1.5">
         {series.map((item) => {
           const percent = total > 0 ? Math.round((item.value / total) * 100) : 0;
 
           return (
             <li
               key={item.label}
-              className="flex items-center justify-between gap-3 text-sm"
+              className="flex items-center justify-between gap-2 text-[11px] sm:text-xs"
             >
-              <span className="flex min-w-0 items-center gap-2">
+              <span className="flex min-w-0 items-center gap-1.5">
                 <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full sm:h-2 sm:w-2"
                   style={{ backgroundColor: item.color }}
                 />
                 <span className="truncate text-gray-600">{item.label}</span>
               </span>
               <span className="shrink-0 text-right">
                 <span className="font-semibold text-gray-900">{formatValue(item.value)}</span>
-                <span className="ml-2 text-xs text-gray-400">{percent}%</span>
+                <span className="ml-1 text-[9px] text-gray-400 sm:ml-1.5 sm:text-[10px]">{percent}%</span>
               </span>
             </li>
           );

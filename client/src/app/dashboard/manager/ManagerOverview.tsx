@@ -75,48 +75,48 @@ export default function ManagerOverview() {
     : [];
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:p-8">
-        <p className="text-sm font-medium text-orange-100">Manager Dashboard</p>
-        <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Manager Overview</h2>
-        <p className="mt-2 text-sm text-orange-50">Manage your packages, bookings, events, and revenue.</p>
+    <div className="space-y-3 sm:space-y-4">
+      <section className="rounded-xl bg-orange-600 p-3 text-white shadow-sm sm:rounded-2xl sm:p-6">
+        <p className="text-[11px] font-medium text-orange-100 sm:text-xs">Manager Dashboard</p>
+        <h2 className="mt-0.5 text-base font-bold sm:mt-1 sm:text-xl">Manager Overview</h2>
+        <p className="mt-1 text-[11px] text-orange-50 sm:mt-1.5 sm:text-sm">Manage your packages, bookings, events, and revenue.</p>
       </section>
 
       {error ? (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 sm:p-3">{error}</p>
       ) : !stats ? (
-        <div className="space-y-6" aria-label="Loading overview">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-6">
+        <div className="space-y-3 sm:space-y-4" aria-label="Loading overview">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">
             {[0, 1, 2, 3, 4, 5].map((item) => (
-              <div key={item} className="h-28 animate-pulse rounded-2xl border border-gray-200 bg-white" />
+              <div key={item} className="h-20 animate-pulse rounded-xl border border-gray-200 bg-white sm:h-24" />
             ))}
           </div>
-          <div className="h-64 animate-pulse rounded-2xl border border-gray-200 bg-white" />
+          <div className="h-40 animate-pulse rounded-xl border border-gray-200 bg-white sm:h-48" />
         </div>
       ) : (
         <>
-          <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-6" aria-label="Manager summary">
+          <section className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6" aria-label="Manager summary">
             {cards.map((card) => (
-              <div key={card.label} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs font-medium text-gray-500 sm:text-sm">{card.label}</p>
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${card.className}`}>
-                    <DashboardIcon name={card.icon} className="h-5 w-5" />
+              <div key={card.label} className="min-w-0 rounded-xl border border-gray-200 bg-white p-2 shadow-sm sm:p-4">
+                <div className="flex items-start justify-between gap-1 sm:items-center sm:gap-2">
+                  <p className="text-[10px] font-medium leading-tight text-gray-500 sm:text-xs">{card.label}</p>
+                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md sm:h-8 sm:w-8 sm:rounded-lg ${card.className}`}>
+                    <DashboardIcon name={card.icon} className="h-3 w-3 sm:h-4 sm:w-4" />
                   </span>
                 </div>
-                <p className="mt-3 text-xl font-bold text-gray-900 sm:text-2xl">{card.value}</p>
+                <p className="mt-1.5 break-words text-base font-bold leading-tight text-gray-900 sm:mt-2 sm:text-xl">{card.value}</p>
               </div>
             ))}
           </section>
 
-          <section className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <section className="grid gap-2 sm:gap-3 lg:grid-cols-2">
+            <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-2.5 shadow-sm sm:p-4">
+              <div className="mb-2 flex flex-wrap items-start justify-between gap-1.5 sm:mb-3 sm:gap-2">
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900">Bookings by Status</h3>
-                  <p className="text-sm text-gray-500">Overview of your booking request pipeline.</p>
+                  <h3 className="text-xs font-bold text-gray-900 sm:text-base">Bookings by Status</h3>
+                  <p className="text-[10px] text-gray-500 sm:text-xs">Overview of your booking request pipeline.</p>
                 </div>
-                <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-600">
+                <span className="hidden rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600 sm:inline-flex">
                   Bar chart
                 </span>
               </div>
@@ -126,13 +126,13 @@ export default function ManagerOverview() {
                 ariaLabel="Bookings by status bar chart"
               />
             </div>
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-2.5 shadow-sm sm:p-4">
+              <div className="mb-2 flex flex-wrap items-start justify-between gap-1.5 sm:mb-3 sm:gap-2">
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900">Booking Status Share</h3>
-                  <p className="text-sm text-gray-500">Share of each booking status.</p>
+                  <h3 className="text-xs font-bold text-gray-900 sm:text-base">Booking Status Share</h3>
+                  <p className="text-[10px] text-gray-500 sm:text-xs">Share of each booking status.</p>
                 </div>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-600">
+                <span className="hidden rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 sm:inline-flex">
                   Donut chart
                 </span>
               </div>

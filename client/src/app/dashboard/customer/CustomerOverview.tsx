@@ -83,67 +83,67 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
   const recentBookings = bookings.slice(0, 5);
 
   return (
-    <div className="space-y-6">
-      <section className="flex flex-col justify-between gap-5 rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:flex-row sm:items-center sm:p-8">
+    <div className="space-y-3 sm:space-y-4">
+      <section className="flex flex-col justify-between gap-2.5 rounded-xl bg-orange-600 p-3 text-white shadow-sm sm:flex-row sm:items-center sm:gap-3 sm:rounded-2xl sm:p-6">
         <div>
-          <p className="text-sm font-medium text-orange-100">Customer Dashboard</p>
-          <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Welcome back, {firstName}!</h2>
-          <p className="mt-2 max-w-xl text-sm text-orange-50">
+          <p className="text-[11px] font-medium text-orange-100 sm:text-xs">Customer Dashboard</p>
+          <h2 className="mt-0.5 text-base font-bold sm:mt-1 sm:text-xl">Welcome back, {firstName}!</h2>
+          <p className="mt-1 max-w-xl text-[11px] text-orange-50 sm:mt-1.5 sm:text-sm">
             Track your catering bookings, payments, and upcoming events from one place.
           </p>
         </div>
         <Link
           href="/packages"
-          className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-orange-700 shadow-sm transition hover:bg-orange-50"
+          className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-[11px] font-semibold text-orange-700 shadow-sm transition hover:bg-orange-50 sm:text-sm"
         >
           Browse Packages
         </Link>
       </section>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5" aria-label="Loading summary">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-5" aria-label="Loading summary">
           {[0, 1, 2, 3, 4].map((item) => (
-            <div key={item} className="h-28 animate-pulse rounded-2xl border border-gray-200 bg-white" />
+            <div key={item} className="h-20 animate-pulse rounded-xl border border-gray-200 bg-white sm:h-24" />
           ))}
         </div>
       ) : (
         <>
           <section aria-label="Booking summary">
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-5">
               {cards.map((stat, index) => (
                 <div
                   key={stat.label}
-                  className={`rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5 ${
+                  className={`min-w-0 rounded-xl border border-gray-200 bg-white p-2 shadow-sm sm:p-4 ${
                     index === cards.length - 1 ? 'col-span-2 xl:col-span-1' : ''
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2 sm:items-center sm:gap-3">
-                    <p className="text-xs font-medium leading-snug text-gray-500 sm:text-sm">{stat.label}</p>
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 sm:rounded-xl ${stat.iconClassName}`}>
-                      <DashboardIcon name={stat.icon} className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <div className="flex items-start justify-between gap-1 sm:items-center sm:gap-2">
+                    <p className="text-[10px] font-medium leading-tight text-gray-500 sm:text-xs">{stat.label}</p>
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md sm:h-8 sm:w-8 sm:rounded-lg ${stat.iconClassName}`}>
+                      <DashboardIcon name={stat.icon} className="h-3 w-3 sm:h-4 sm:w-4" />
                     </span>
                   </div>
-                  <p className="mt-3 text-xl font-bold text-gray-900 sm:text-2xl">{stat.value}</p>
-                  <p className="mt-1 text-xs text-gray-400">{stat.hint}</p>
+                  <p className="mt-1.5 break-words text-base font-bold leading-tight text-gray-900 sm:mt-2 sm:text-xl">{stat.value}</p>
+                  <p className="mt-0.5 hidden text-[11px] text-gray-400 sm:block">{stat.hint}</p>
                 </div>
               ))}
             </div>
           </section>
 
-          <section className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <section className="grid gap-2 sm:gap-3 lg:grid-cols-2">
+            <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-2.5 shadow-sm sm:p-4">
+              <div className="mb-2 flex flex-wrap items-start justify-between gap-1.5 sm:mb-3 sm:gap-2">
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900">Bookings by Status</h3>
-                  <p className="text-sm text-gray-500">Distribution of your booking requests.</p>
+                  <h3 className="text-xs font-bold text-gray-900 sm:text-base">Bookings by Status</h3>
+                  <p className="text-[10px] text-gray-500 sm:text-xs">Distribution of your booking requests.</p>
                 </div>
-                <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-600">
+                <span className="hidden rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600 sm:inline-flex">
                   Bar chart
                 </span>
               </div>
@@ -153,13 +153,13 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
                 ariaLabel="Bookings by status bar chart"
               />
             </div>
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-2.5 shadow-sm sm:p-4">
+              <div className="mb-2 flex flex-wrap items-start justify-between gap-1.5 sm:mb-3 sm:gap-2">
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900">Booking Status Share</h3>
-                  <p className="text-sm text-gray-500">Share of each booking status.</p>
+                  <h3 className="text-xs font-bold text-gray-900 sm:text-base">Booking Status Share</h3>
+                  <p className="text-[10px] text-gray-500 sm:text-xs">Share of each booking status.</p>
                 </div>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-600">
+                <span className="hidden rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 sm:inline-flex">
                   Donut chart
                 </span>
               </div>
@@ -172,18 +172,18 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-            <div className="flex flex-col gap-2 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+            <div className="flex flex-col gap-2 border-b border-gray-100 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
               <div>
-                <h3 className="text-lg font-bold text-gray-900">Recent Bookings</h3>
-                <p className="text-sm text-gray-500">Your latest booking requests and their current status.</p>
+                <h3 className="text-sm font-bold text-gray-900 sm:text-base">Recent Bookings</h3>
+                <p className="text-[11px] text-gray-500 sm:text-xs">Your latest booking requests and their current status.</p>
               </div>
-              <Link href="/dashboard/customer/bookings" className="w-fit text-sm font-semibold text-orange-600 transition hover:text-orange-700">
+              <Link href="/dashboard/customer/bookings" className="w-fit text-xs font-semibold text-orange-600 transition hover:text-orange-700 sm:text-sm">
                 View all bookings
               </Link>
             </div>
             {recentBookings.length === 0 ? (
-              <div className="p-10 text-center">
+              <div className="p-6 text-center sm:p-10">
                 <DashboardIcon name="calendar" className="mx-auto h-8 w-8 text-gray-300" />
                 <p className="mt-3 font-semibold text-gray-700">No bookings yet</p>
                 <p className="mt-1 text-sm text-gray-500">Browse packages and submit your first booking request.</p>

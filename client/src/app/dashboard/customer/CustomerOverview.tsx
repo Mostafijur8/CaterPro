@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import DashboardIcon, { type DashboardIconName } from '@/app/components/dashboard/icons';
-import SimpleBarChart from '@/app/components/dashboard/SimpleBarChart';
+import { ColorfulBarChart, DonutChart } from '@/app/components/dashboard/DashboardCharts';
 import StatusBadge from '@/app/components/dashboard/StatusBadge';
 
 interface BookingRecord {
@@ -136,10 +136,40 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900">Bookings by Status</h3>
-            <p className="mb-4 text-sm text-gray-500">Distribution of your booking requests.</p>
-            <SimpleBarChart data={chartData} emptyMessage="No booking data to visualize yet." />
+          <section className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">Bookings by Status</h3>
+                  <p className="text-sm text-gray-500">Distribution of your booking requests.</p>
+                </div>
+                <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-600">
+                  Bar chart
+                </span>
+              </div>
+              <ColorfulBarChart
+                data={chartData}
+                emptyMessage="No booking data to visualize yet."
+                ariaLabel="Bookings by status bar chart"
+              />
+            </div>
+            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">Booking Status Share</h3>
+                  <p className="text-sm text-gray-500">Share of each booking status.</p>
+                </div>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-600">
+                  Donut chart
+                </span>
+              </div>
+              <DonutChart
+                data={chartData}
+                centerLabel="Bookings"
+                emptyMessage="No booking data to visualize yet."
+                ariaLabel="Booking status share donut chart"
+              />
+            </div>
           </section>
 
           <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">

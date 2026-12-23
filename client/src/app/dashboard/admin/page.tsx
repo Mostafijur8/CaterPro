@@ -1,5 +1,9 @@
 import DashboardIcon, { type DashboardIconName } from '@/app/components/dashboard/icons';
-import SimpleBarChart from '@/app/components/dashboard/SimpleBarChart';
+import {
+  AreaChart,
+  DonutChart,
+  formatCompactNumber,
+} from '@/app/components/dashboard/DashboardCharts';
 import { requireDashboardRole } from '@/app/lib/dashboard-auth';
 import { headers } from 'next/headers';
 
@@ -192,22 +196,45 @@ export default async function AdminDashboardPage() {
 
       {stats && revenue && (
         <section className="grid gap-4 lg:grid-cols-2" aria-label="Platform analytics">
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900">Monthly Revenue</h3>
-            <p className="mb-4 text-sm text-gray-500">Paid transactions grouped by month.</p>
-            <SimpleBarChart
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">Monthly Revenue</h3>
+                <p className="text-sm text-gray-500">Paid transactions grouped by month.</p>
+              </div>
+              <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-600">
+                Area chart
+              </span>
+            </div>
+            <AreaChart
               data={revenue.monthly.map((row) => ({ label: row.month, value: row.revenue }))}
               formatValue={(value) => `৳${value.toLocaleString('en-BD')}`}
+              compactValue={(value) => `৳${formatCompactNumber(value)}`}
               emptyMessage="No paid revenue to visualize yet."
+              ariaLabel="Monthly revenue area chart"
+              gradientId="admin-monthly-revenue"
             />
           </div>
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900">Revenue by Payment Method</h3>
-            <p className="mb-4 text-sm text-gray-500">Paid revenue split by gateway / method.</p>
-            <SimpleBarChart
-              data={revenue.byMethod.map((row) => ({ label: row.paymentMethod || 'Unknown', value: row.revenue }))}
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">Revenue by Payment Method</h3>
+                <p className="text-sm text-gray-500">Paid revenue split by gateway / method.</p>
+              </div>
+              <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-orange-600">
+                Donut chart
+              </span>
+            </div>
+            <DonutChart
+              data={revenue.byMethod.map((row) => ({
+                label: row.paymentMethod || 'Unknown',
+                value: row.revenue,
+              }))}
               formatValue={(value) => `৳${value.toLocaleString('en-BD')}`}
+              compactValue={(value) => `৳${formatCompactNumber(value)}`}
+              centerLabel="Total revenue"
               emptyMessage="No payment method data yet."
+              ariaLabel="Revenue by payment method donut chart"
             />
           </div>
         </section>

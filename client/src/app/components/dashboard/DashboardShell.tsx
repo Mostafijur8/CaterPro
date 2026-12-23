@@ -11,6 +11,7 @@ import {
   type DashboardRole,
 } from '@/app/lib/dashboard-nav';
 import DashboardIcon from './icons';
+import ProfileAvatar from '../ProfileAvatar';
 
 export interface DashboardUser {
   name: string;
@@ -30,37 +31,8 @@ const ROLE_LABELS: Record<DashboardRole, string> = {
   ADMIN: 'Administrator',
 };
 
-function getInitials(name: string) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('');
-
-  return initials || 'U';
-}
-
 function getDisplayName(name: string) {
   return name.trim() || 'User';
-}
-
-function Avatar({ user, className }: { user: DashboardUser; className: string }) {
-  if (user.image) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={user.image} alt="" className={`${className} shrink-0 rounded-full object-cover`} />
-    );
-  }
-
-  return (
-    <span
-      className={`${className} flex items-center justify-center rounded-full bg-orange-100 text-sm font-bold text-orange-700`}
-      aria-hidden="true"
-    >
-      {getInitials(user.name)}
-    </span>
-  );
 }
 
 export default function DashboardShell({ user, children }: DashboardShellProps) {
@@ -193,7 +165,7 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
 
         <div className="shrink-0 border-t border-gray-100 p-4">
           <Link href={profileHref} className="flex items-center gap-3 rounded-xl p-1 transition hover:bg-orange-50">
-            <Avatar user={{ ...user, name: displayName }} className="h-10 w-10 shrink-0 text-sm" />
+            <ProfileAvatar name={displayName} image={user.image} size="md" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-gray-900">{displayName}</p>
             </div>
@@ -254,7 +226,7 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
               <div className="hidden text-right sm:block">
                 <p className="max-w-40 truncate text-sm font-semibold text-gray-800">{displayName}</p>
               </div>
-              <Avatar user={{ ...user, name: displayName }} className="h-9 w-9 shrink-0 text-xs" />
+              <ProfileAvatar name={displayName} image={user.image} size="sm" />
               <svg className="hidden h-4 w-4 text-gray-400 sm:block" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path
                   fillRule="evenodd"

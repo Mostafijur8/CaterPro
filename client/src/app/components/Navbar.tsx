@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { authClient } from '@/app/lib/auth-client';
 import { getDashboardPath } from '@/app/lib/auth-utils';
+import ProfileAvatar from './ProfileAvatar';
 
 const navLinks = [
   { label: 'Home', href: '/' },
@@ -14,32 +15,8 @@ const navLinks = [
   { label: 'Contact', href: '/contact' },
 ];
 
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('') || 'U';
-}
-
 function getUppercaseName(name: string) {
   return name.trim().replace(/\s+/g, ' ').toUpperCase();
-}
-
-function NavbarAvatar({ name, image, size = 'h-9 w-9' }: { name: string; image?: string | null; size?: string }) {
-  if (image) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={image} alt="" className={`${size} shrink-0 rounded-full object-cover`} />
-    );
-  }
-
-  return (
-    <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-700`} aria-hidden="true">
-      {getInitials(name)}
-    </span>
-  );
 }
 
 export default function Navbar() {
@@ -152,7 +129,7 @@ export default function Navbar() {
                 aria-expanded={profileOpen}
                 aria-haspopup="menu"
               >
-                <NavbarAvatar name={user.name || ''} image={user.image} />
+                <ProfileAvatar name={user.name} image={user.image} size="sm" />
                 <span className="max-w-28 truncate rounded-lg bg-orange-50 px-2 py-1 text-sm font-bold">
                   <span className="bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent">
                     {getUppercaseName(user.name || '') || 'User'}
@@ -280,7 +257,7 @@ export default function Navbar() {
               ) : user ? (
                 <>
                   <div className="mb-1 flex items-center gap-3 px-3 py-2">
-                    <NavbarAvatar name={user.name || ''} image={user.image} />
+                    <ProfileAvatar name={user.name} image={user.image} size="sm" />
                     <div className="min-w-0">
                       <p className="truncate rounded-lg bg-orange-50 px-2 py-1 text-sm font-bold">
                         <span className="bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent">

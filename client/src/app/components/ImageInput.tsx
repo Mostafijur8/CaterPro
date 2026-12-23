@@ -2,6 +2,7 @@
 
 import { type ChangeEvent, useId, useState } from 'react';
 import { fileToImageDataUrl, isImageDataUrl } from '@/app/lib/image-utils';
+import ProfileAvatar from './ProfileAvatar';
 
 type ImageSourceMode = 'url' | 'upload';
 
@@ -14,6 +15,7 @@ interface ImageInputProps {
   helperText?: string;
   className?: string;
   previewShape?: 'rectangle' | 'circle';
+  fallbackName?: string;
 }
 
 export default function ImageInput({
@@ -25,6 +27,7 @@ export default function ImageInput({
   helperText,
   className = '',
   previewShape = 'rectangle',
+  fallbackName = 'User',
 }: ImageInputProps) {
   const inputId = useId();
   const [mode, setMode] = useState<ImageSourceMode>(() =>
@@ -186,25 +189,21 @@ export default function ImageInput({
 
       {helperText && !error && <p className="mt-1.5 text-xs text-gray-500">{helperText}</p>}
 
-      {value && (
-        <div
-          className={
-            previewShape === 'circle'
-              ? 'mt-3 flex h-48 w-48 items-center justify-center justify-self-start overflow-hidden rounded-full border border-gray-200 bg-gray-50 p-2'
-              : 'mt-3 flex min-h-48 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50 p-2'
-          }
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={value}
-            alt={`${label} preview`}
-            className={
-              previewShape === 'circle'
-                ? 'h-full w-full rounded-full object-cover'
-                : 'max-h-64 w-full object-contain'
-            }
-          />
+      {previewShape === 'circle' ? (
+        <div className="mt-3 justify-self-start">
+          <ProfileAvatar name={fallbackName} image={value || null} size="lg" />
         </div>
+      ) : (
+        value && (
+          <div className="mt-3 flex min-h-48 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50 p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={value}
+              alt={`${label} preview`}
+              className="max-h-64 w-full object-contain"
+            />
+          </div>
+        )
       )}
     </div>
   );

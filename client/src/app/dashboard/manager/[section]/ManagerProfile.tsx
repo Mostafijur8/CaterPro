@@ -87,6 +87,7 @@ export default function ManagerProfile() {
             placeholder="https://example.com/profile.jpg"
             className="sm:col-span-2"
             previewShape="circle"
+            fallbackName={name}
           />
         </div>
         <button type="submit" disabled={saving} className="mt-5 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Saving...' : 'Save Profile'}</button>

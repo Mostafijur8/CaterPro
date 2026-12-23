@@ -111,6 +111,7 @@ export default function AdminProfile() {
             placeholder="https://example.com/profile.jpg"
             className="sm:col-span-2"
             previewShape="circle"
+            fallbackName={name}
           />
         </div>
         <button

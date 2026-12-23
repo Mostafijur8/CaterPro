@@ -84,7 +84,7 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col justify-between gap-5 rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:flex-row sm:items-center sm:p-8">
+      <section className="flex flex-col justify-between gap-5 rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:flex-row sm:items-center sm:p-8">
         <div>
           <p className="text-sm font-medium text-orange-100">Customer Dashboard</p>
           <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Welcome back, {firstName}!</h2>

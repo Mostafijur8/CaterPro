@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const signedOut = getFirstSearchParam(params.signedOut) === '1';
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-gradient-to-b from-orange-50 via-[#fffaf5] to-white px-5 py-12 sm:py-16">
+    <main className="flex flex-1 items-center justify-center bg-[#fffbf7] px-5 py-12 sm:py-16">
       <LoginForm
         redirectTo={redirectTo}
         initialError={oauthError}

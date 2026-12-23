@@ -102,7 +102,7 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 lg:flex">
+    <div className="min-h-screen bg-[#fffbf7] text-gray-900 lg:flex">
       {sidebarOpen && (
         <button
           type="button"
@@ -121,8 +121,8 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
           <Link href="/" className="flex items-center gap-3" aria-label="CaterPro home">
             <Image src="/caterpro-logo.svg" alt="" width={36} height={36} className="h-9 w-9" />
             <span>
-              <span className="block text-lg font-bold leading-tight tracking-tight text-gray-900">
-                Cater<span className="text-orange-500">Pro</span>
+              <span className="block text-lg font-extrabold leading-tight tracking-tight text-gray-900">
+                Cater<span className="text-orange-600">Pro</span>
               </span>
               <span className="block text-[11px] font-medium text-gray-400">
                 {roleLabel} Dashboard

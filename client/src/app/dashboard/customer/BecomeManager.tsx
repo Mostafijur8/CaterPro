@@ -70,7 +70,7 @@ export default function BecomeManager() {
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
       {notice && <p className="mt-2 text-sm text-emerald-700">{notice}</p>}
       {application?.status !== 'Pending' && (
-        <button type="button" onClick={() => setOpen(true)} className="mt-3 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white">
+        <button type="button" onClick={() => setOpen(true)} className="mt-3 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white">
           Become a Catering Manager
         </button>
       )}
@@ -84,7 +84,7 @@ export default function BecomeManager() {
             </div>
             <label className="mt-4 block text-sm font-medium text-gray-700">Address<input name="address" required minLength={2} maxLength={200} className="mt-1 h-10 w-full rounded-lg border border-gray-200 px-3" /></label>
             <label className="mt-4 block text-sm font-medium text-gray-700">Description<textarea name="description" required minLength={10} maxLength={2000} rows={5} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
-            <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-600">Cancel</button><button type="submit" className="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white">Submit Application</button></div>
+            <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-600">Cancel</button><button type="submit" className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white">Submit Application</button></div>
           </form>
         </div>
       )}

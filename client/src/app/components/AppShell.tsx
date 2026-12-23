@@ -15,6 +15,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <span id="top" />
       <Navbar />
       {children}
       <Footer />

@@ -64,7 +64,7 @@ export default function ManagerProfile() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:p-8"><p className="text-sm font-medium text-orange-100">Manager Dashboard</p><h2 className="mt-1 text-2xl font-bold sm:text-3xl">Business & Profile</h2></section>
+      <section className="rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:p-8"><p className="text-sm font-medium text-orange-100">Manager Dashboard</p><h2 className="mt-1 text-2xl font-bold sm:text-3xl">Business & Profile</h2></section>
       {(error || notice) && <div role={error ? 'alert' : 'status'} className={`rounded-xl border p-4 text-sm ${error ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>{error || notice}</div>}
       <form onSubmit={submit} className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -76,7 +76,7 @@ export default function ManagerProfile() {
           <label className="text-sm font-medium text-gray-700 sm:col-span-2">Business description<textarea value={businessDescription} onChange={(event) => setBusinessDescription(event.target.value)} rows={4} maxLength={2000} className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
           <label className="text-sm font-medium text-gray-700 sm:col-span-2">Profile image URL<input type="url" value={image} onChange={(event) => setImage(event.target.value)} className="mt-1.5 h-11 w-full rounded-lg border border-gray-200 px-3" /></label>
         </div>
-        <button type="submit" disabled={saving} className="mt-5 rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Saving...' : 'Save Profile'}</button>
+        <button type="submit" disabled={saving} className="mt-5 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Saving...' : 'Save Profile'}</button>
       </form>
     </div>
   );

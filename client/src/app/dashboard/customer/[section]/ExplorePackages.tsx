@@ -100,7 +100,7 @@ export default function ExplorePackages() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:p-8">
+      <section className="rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:p-8">
         <p className="text-sm font-medium text-orange-100">Customer Dashboard</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Explore Catering Packages</h2>
         <p className="mt-2 max-w-xl text-sm text-orange-50">
@@ -256,7 +256,7 @@ export default function ExplorePackages() {
                     </Link>
                     <Link
                       href={`/packages/${item._id}`}
-                      className="rounded-lg bg-orange-600 px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-orange-700"
+                      className="rounded-xl bg-orange-600 px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-orange-700"
                     >
                       Book Package
                     </Link>

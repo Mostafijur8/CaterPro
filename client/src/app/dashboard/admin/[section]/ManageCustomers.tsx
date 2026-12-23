@@ -129,7 +129,7 @@ export default function ManageCustomers() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:p-8">
+      <section className="rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:p-8">
         <p className="text-sm font-medium text-orange-100">Admin Dashboard</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Manage Customers</h2>
         <p className="mt-2 text-sm text-orange-50">
@@ -169,7 +169,7 @@ export default function ManageCustomers() {
               placeholder="Search name or email..."
               className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-orange-400 sm:w-64"
             />
-            <button type="submit" className="rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700">
+            <button type="submit" className="rounded-xl bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700">
               Search
             </button>
           </form>

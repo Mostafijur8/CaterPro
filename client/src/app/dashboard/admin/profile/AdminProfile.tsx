@@ -60,7 +60,7 @@ export default function AdminProfile() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:p-8">
+      <section className="rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:p-8">
         <p className="text-sm font-medium text-orange-100">Admin Dashboard</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">My Profile</h2>
       </section>
@@ -117,7 +117,7 @@ export default function AdminProfile() {
         <button
           type="submit"
           disabled={saving}
-          className="mt-5 rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          className="mt-5 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
         >
           {saving ? 'Saving...' : 'Save Profile'}
         </button>

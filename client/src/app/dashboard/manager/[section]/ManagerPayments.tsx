@@ -49,7 +49,7 @@ export default function ManagerPayments() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:p-8">
+      <section className="rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:p-8">
         <p className="text-sm font-medium text-orange-100">Manager Dashboard</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Payments & Revenue</h2>
       </section>
@@ -87,7 +87,7 @@ export default function ManagerPayments() {
               <button
                 type="button"
                 onClick={() => { setSearch(''); setStatusFilter(''); }}
-                className="h-10 rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700"
+                className="h-10 rounded-xl bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700"
               >
                 Clear Filters
               </button>

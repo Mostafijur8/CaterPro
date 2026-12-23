@@ -53,12 +53,12 @@ export default function AuthField({
           type={resolvedType}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`h-[52px] w-full rounded-2xl border bg-gray-50/70 pl-11 text-[15px] text-gray-900 shadow-sm outline-none transition placeholder:text-gray-400 focus:bg-white focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`h-12 w-full rounded-xl border bg-gray-50/70 pl-11 text-[15px] text-gray-900 outline-none transition placeholder:text-gray-400 focus:bg-white focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 ${
             isPassword ? 'pr-12' : 'pr-4'
           } ${
             error
-              ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
-              : 'border-gray-200 hover:border-orange-200 focus:border-orange-500 focus:ring-orange-100'
+              ? 'border-red-300 focus:border-red-400 focus:ring-red-500/15'
+              : 'border-gray-200 hover:border-orange-200 focus:border-orange-500 focus:ring-orange-500/20'
           }`}
           {...inputProps}
         />

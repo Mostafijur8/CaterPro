@@ -377,7 +377,7 @@ export default function ManagePackages() {
         <button
           type="button"
           onClick={openCreateForm}
-          className="inline-flex w-fit items-center gap-2 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700"
+          className="inline-flex w-fit items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700"
         >
           <span className="text-lg leading-none">+</span>
           Add Package
@@ -441,7 +441,7 @@ export default function ManagePackages() {
           <button
             type="button"
             onClick={openCreateForm}
-            className="mt-5 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700"
+            className="mt-5 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700"
           >
             Create Your First Package
           </button>
@@ -778,7 +778,7 @@ export default function ManagePackages() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSubmitting
                     ? 'Saving...'

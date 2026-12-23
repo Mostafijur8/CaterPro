@@ -76,7 +76,7 @@ export default function ManagerOverview() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:p-8">
+      <section className="rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:p-8">
         <p className="text-sm font-medium text-orange-100">Manager Dashboard</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Manager Overview</h2>
         <p className="mt-2 text-sm text-orange-50">Manage your packages, bookings, events, and revenue.</p>

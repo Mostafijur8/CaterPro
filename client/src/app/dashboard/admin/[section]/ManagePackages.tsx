@@ -235,7 +235,7 @@ export default function ManagePackages() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:p-8">
+      <section className="rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:p-8">
         <p className="text-sm font-medium text-orange-100">Admin Dashboard</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Manage Catering Packages</h2>
         <p className="mt-2 text-sm text-orange-50">
@@ -289,7 +289,7 @@ export default function ManagePackages() {
           <button
             type="button"
             onClick={() => void loadPackages()}
-            className="h-10 rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700"
+            className="h-10 rounded-xl bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700"
           >
             Search & Filter
           </button>
@@ -414,7 +414,7 @@ export default function ManagePackages() {
             <label className="mt-4 block text-sm font-medium text-gray-700">Additional information<textarea value={editing.additionalInfo} onChange={(event) => setEditing({ ...editing, additionalInfo: event.target.value })} rows={3} className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setEditing(null)} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-600">Cancel</button>
-              <button type="submit" disabled={busyId === editing._id} className="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Save changes</button>
+              <button type="submit" disabled={busyId === editing._id} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Save changes</button>
             </div>
           </form>
         </div>

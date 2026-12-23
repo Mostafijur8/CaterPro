@@ -54,7 +54,7 @@ export default function CustomerBookingDetailsPage() {
   return (
     <div className="space-y-6">
       <Link href="/dashboard/customer/bookings" className="text-sm font-semibold text-orange-600">← Back to My Bookings</Link>
-      <section className="rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:p-8">
+      <section className="rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:p-8">
         <p className="text-sm text-orange-100">Booking #{booking._id.slice(-8)}</p>
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{booking.packageSnapshot?.name || booking.packageId?.name}</h1>
       </section>

@@ -166,7 +166,7 @@ export default function ManageBookings() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:p-8">
+      <section className="rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:p-8">
         <p className="text-sm font-medium text-orange-100">Admin Dashboard</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Manage All Bookings</h2>
         <p className="mt-2 text-sm text-orange-50">Review bookings, payments, status, and suspicious activity.</p>
@@ -183,7 +183,7 @@ export default function ManageBookings() {
           <input type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} className="h-10 rounded-lg border border-gray-200 px-3 text-sm" />
           <select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)} className="h-10 rounded-lg border border-gray-200 px-3 text-sm"><option value="">All payments</option>{PAYMENT_STATUSES.map((status) => <option key={status}>{status}</option>)}</select>
           <select value={bookingStatus} onChange={(event) => setBookingStatus(event.target.value)} className="h-10 rounded-lg border border-gray-200 px-3 text-sm"><option value="">All statuses</option>{BOOKING_STATUSES.map((status) => <option key={status}>{status}</option>)}</select>
-          <button type="button" onClick={() => void loadBookings()} className="h-10 rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700">Apply Filters</button>
+          <button type="button" onClick={() => void loadBookings()} className="h-10 rounded-xl bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700">Apply Filters</button>
         </div>
       </section>
 

@@ -31,7 +31,7 @@ export default function SimpleBarChart({
           <span className="text-[11px] font-semibold text-gray-600">{formatValue(item.value)}</span>
           <div className="flex w-full flex-1 items-end justify-center">
             <div
-              className="w-8 max-w-full rounded-t-lg bg-gradient-to-t from-orange-600 to-orange-400 transition-all"
+              className="w-8 max-w-full rounded-t-lg bg-orange-500 transition-colors"
               style={{ height: `${Math.max(4, (item.value / max) * 100)}%` }}
               title={`${item.label}: ${formatValue(item.value)}`}
             />

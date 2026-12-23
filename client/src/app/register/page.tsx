@@ -21,7 +21,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
   const oauthError = getOAuthErrorMessage(getFirstSearchParam(params.error));
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-gradient-to-b from-orange-50 via-[#fffaf5] to-white px-5 py-12 sm:py-16">
+    <main className="flex flex-1 items-center justify-center bg-[#fffbf7] px-5 py-12 sm:py-16">
       <RegisterForm redirectTo={redirectTo} initialError={oauthError} />
     </main>
   );

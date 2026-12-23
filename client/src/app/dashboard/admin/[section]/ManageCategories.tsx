@@ -178,7 +178,7 @@ export default function ManageCategories() {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:flex-row sm:items-center sm:p-8">
+      <section className="flex flex-col justify-between gap-4 rounded-2xl bg-orange-600 p-6 text-white shadow-sm sm:flex-row sm:items-center sm:p-8">
         <div>
           <p className="text-sm font-medium text-orange-100">Admin Dashboard</p>
           <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Manage Catering Categories</h2>
@@ -242,7 +242,7 @@ export default function ManageCategories() {
               <label className="block text-sm font-medium text-gray-700">Image URL<input type="url" value={form.image} onChange={(event) => setForm({ ...form, image: event.target.value })} placeholder="https://example.com/image.jpg" className="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3" /></label>
               <label className="flex items-center gap-2 text-sm font-medium text-gray-700"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} /> Active / visible</label>
             </div>
-            <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setFormOpen(false)} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-600">Cancel</button><button type="submit" disabled={busyId !== '' && busyId !== 'new'} className="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{editing ? 'Save changes' : 'Create category'}</button></div>
+            <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setFormOpen(false)} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-600">Cancel</button><button type="submit" disabled={busyId !== '' && busyId !== 'new'} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{editing ? 'Save changes' : 'Create category'}</button></div>
           </form>
         </div>
       )}

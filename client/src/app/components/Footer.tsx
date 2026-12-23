@@ -148,8 +148,8 @@ export default function Footer() {
           </div>
         </section>
 
-        <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
-          <div className="lg:col-span-4 lg:pr-8">
+        <div className="mt-14 grid grid-cols-2 gap-x-5 gap-y-10 sm:gap-x-8 lg:grid-cols-12 lg:gap-8">
+          <div className="col-span-2 lg:col-span-4 lg:pr-8">
             <Link href="/" className="flex items-center gap-3" aria-label="CaterPro home">
               <Image
                 src="/caterpro-logo.svg"
@@ -196,7 +196,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          <nav aria-label="Footer quick links" className="lg:col-span-2">
+          <nav aria-label="Footer quick links" className="col-span-1 min-w-0 lg:col-span-2">
             <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white">Quick Links</h3>
             <ul className="mt-5 space-y-3.5">
               {quickLinks.map((link) => (
@@ -209,7 +209,7 @@ export default function Footer() {
             </ul>
           </nav>
 
-          <nav aria-label="Footer services" className="lg:col-span-3">
+          <nav aria-label="Footer services" className="col-span-1 min-w-0 lg:col-span-3">
             <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white">Our Services</h3>
             <ul className="mt-5 space-y-3.5">
               {serviceLinks.map((link) => (
@@ -222,7 +222,7 @@ export default function Footer() {
             </ul>
           </nav>
 
-          <div className="lg:col-span-3">
+          <div className="col-span-2 lg:col-span-3">
             <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white">Get in Touch</h3>
             <ul className="mt-5 space-y-4">
               {contactDetails.map((item) => (

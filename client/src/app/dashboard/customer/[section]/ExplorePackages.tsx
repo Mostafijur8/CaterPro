@@ -205,58 +205,58 @@ export default function ExplorePackages() {
             available packages
           </p>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
             {packages.map((item) => (
               <article
                 key={item._id}
-                className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
               >
                 {item.images?.[0] ? (
                   <img
                     src={item.images[0]}
                     alt={item.name}
-                    className="h-48 w-full object-cover"
+                    className="h-32 w-full object-cover sm:h-48"
                   />
                 ) : (
-                  <div className="flex h-48 items-center justify-center bg-orange-50">
-                    <DashboardIcon name="box" className="h-10 w-10 text-orange-300" />
+                  <div className="flex h-32 items-center justify-center bg-orange-50 sm:h-48">
+                    <DashboardIcon name="box" className="h-8 w-8 text-orange-300 sm:h-10 sm:w-10" />
                   </div>
                 )}
 
-                <div className="p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-lg font-bold text-gray-900">{item.name}</h3>
-                    <span className="shrink-0 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-orange-700">
+                <div className="p-3 sm:p-5">
+                  <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:justify-between sm:gap-3">
+                    <h3 className="text-sm font-bold leading-snug text-gray-900 sm:text-lg">{item.name}</h3>
+                    <span className="shrink-0 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700 sm:px-2.5 sm:py-1 sm:text-[11px]">
                       {item.category}
                     </span>
                   </div>
 
-                  <p className="mt-3 line-clamp-3 min-h-[60px] text-sm leading-5 text-gray-500">
+                  <p className="mt-2 line-clamp-2 min-h-8 text-xs leading-4 text-gray-500 sm:mt-3 sm:line-clamp-3 sm:min-h-[60px] sm:text-sm sm:leading-5">
                     {item.description}
                   </p>
 
-                  <div className="mt-4 flex items-end justify-between gap-3 border-t border-gray-100 pt-4">
+                  <div className="mt-3 flex flex-col items-start gap-1.5 border-t border-gray-100 pt-3 sm:mt-4 sm:flex-row sm:items-end sm:justify-between sm:gap-3 sm:pt-4">
                     <div>
-                      <p className="text-xs text-gray-400">Per person</p>
-                      <p className="mt-0.5 text-lg font-bold text-orange-600">
+                      <p className="text-[10px] text-gray-400 sm:text-xs">Per person</p>
+                      <p className="mt-0.5 text-sm font-bold text-orange-600 sm:text-lg">
                         ৳{item.pricePerPerson.toLocaleString('en-BD')}
                       </p>
                     </div>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-[10px] text-gray-500 sm:text-xs">
                       Min. {item.minGuests} guests
                     </p>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-2">
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:mt-4 sm:grid-cols-2">
                     <Link
                       href={`/packages/${item._id}`}
-                      className="rounded-lg border border-orange-200 px-3 py-2.5 text-center text-xs font-semibold text-orange-700 transition hover:bg-orange-50"
+                      className="rounded-lg border border-orange-200 px-2 py-2 text-center text-[11px] font-semibold text-orange-700 transition hover:bg-orange-50 sm:px-3 sm:py-2.5 sm:text-xs"
                     >
                       View Details
                     </Link>
                     <Link
                       href={`/packages/${item._id}`}
-                      className="rounded-xl bg-orange-600 px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-orange-700"
+                      className="rounded-xl bg-orange-600 px-2 py-2 text-center text-[11px] font-semibold text-white transition hover:bg-orange-700 sm:px-3 sm:py-2.5 sm:text-xs"
                     >
                       Book Package
                     </Link>

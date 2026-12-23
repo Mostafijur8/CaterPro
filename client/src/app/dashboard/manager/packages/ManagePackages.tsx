@@ -407,11 +407,11 @@ export default function ManagePackages() {
       )}
 
       {loading && (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
           {[0, 1, 2].map((item) => (
             <div
               key={item}
-              className="h-80 animate-pulse rounded-2xl border border-gray-200 bg-white"
+              className="h-64 animate-pulse rounded-2xl border border-gray-200 bg-white sm:h-80"
             />
           ))}
         </div>
@@ -494,27 +494,27 @@ export default function ManagePackages() {
       )}
 
       {!loading && !loadError && visiblePackages.length > 0 && (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
           {visiblePackages.map((item) => (
             <article
               key={item._id}
               className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
             >
-              <div className="relative h-44 bg-gray-100">
+              <div className="relative h-32 bg-gray-100 sm:h-44">
                 {item.images?.[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={item.images[0]} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full items-center justify-center text-gray-400">
-                    <DashboardIcon name="box" className="h-10 w-10" />
+                    <DashboardIcon name="box" className="h-8 w-8 sm:h-10 sm:w-10" />
                   </div>
                 )}
-                <div className="absolute left-3 top-3 flex gap-2">
-                  <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-gray-700 shadow-sm">
+                <div className="absolute left-2 top-2 flex flex-wrap gap-1 sm:left-3 sm:top-3 sm:gap-2">
+                  <span className="rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-semibold text-gray-700 shadow-sm sm:px-2.5 sm:py-1 sm:text-[11px]">
                     {item.category}
                   </span>
                   <span
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-sm ${
+                    className={`rounded-full px-2 py-0.5 text-[9px] font-semibold shadow-sm sm:px-2.5 sm:py-1 sm:text-[11px] ${
                       item.isActive
                         ? 'bg-emerald-100 text-emerald-700'
                         : 'bg-gray-200 text-gray-600'
@@ -525,31 +525,31 @@ export default function ManagePackages() {
                 </div>
               </div>
 
-              <div className="flex flex-1 flex-col p-5">
-                <h3 className="text-lg font-bold text-gray-900">{item.name}</h3>
-                <p className="mt-1.5 line-clamp-2 text-sm text-gray-500">{item.description}</p>
+              <div className="flex flex-1 flex-col p-3 sm:p-5">
+                <h3 className="line-clamp-2 text-sm font-bold leading-snug text-gray-900 sm:text-lg">{item.name}</h3>
+                <p className="mt-1.5 line-clamp-2 text-xs text-gray-500 sm:text-sm">{item.description}</p>
 
-                <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-gray-50 p-3 text-sm">
+                <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl bg-gray-50 p-2 text-[10px] sm:mt-4 sm:gap-3 sm:p-3 sm:text-sm">
                   <div>
-                    <p className="text-xs text-gray-400">Price / person</p>
+                    <p className="text-[9px] text-gray-400 sm:text-xs">Price / person</p>
                     <p className="mt-0.5 font-bold text-orange-600">৳{item.pricePerPerson}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-400">Minimum guests</p>
+                    <p className="text-[9px] text-gray-400 sm:text-xs">Minimum guests</p>
                     <p className="mt-0.5 font-semibold text-gray-700">{item.minGuests}</p>
                   </div>
                 </div>
 
-                <p className="mt-3 text-xs text-gray-400">
+                <p className="mt-2 text-[10px] text-gray-400 sm:mt-3 sm:text-xs">
                   {item.menuItems?.length ?? 0} included menu item
                   {(item.menuItems?.length ?? 0) === 1 ? '' : 's'}
                 </p>
 
-                <div className="mt-auto flex gap-2 pt-5">
+                <div className="mt-auto flex flex-col gap-1.5 pt-3 sm:flex-row sm:gap-2 sm:pt-5">
                   <button
                     type="button"
                     onClick={() => openEditForm(item)}
-                    className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+                    className="flex-1 rounded-lg border border-gray-200 px-2 py-1.5 text-[11px] font-semibold text-gray-700 transition hover:bg-gray-50 sm:px-3 sm:py-2 sm:text-sm"
                   >
                     Edit
                   </button>
@@ -557,7 +557,7 @@ export default function ManagePackages() {
                     type="button"
                     onClick={() => void handleDelete(item)}
                     disabled={deletingId === item._id}
-                    className="flex-1 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex-1 rounded-lg border border-red-200 px-2 py-1.5 text-[11px] font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 sm:px-3 sm:py-2 sm:text-sm"
                   >
                     {deletingId === item._id ? 'Deleting...' : 'Delete'}
                   </button>

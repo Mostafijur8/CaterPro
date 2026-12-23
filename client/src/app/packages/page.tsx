@@ -135,11 +135,11 @@ export default function PackagesPage() {
         </div>
 
         {loading && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading packages">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3" aria-label="Loading packages">
             {[0, 1, 2, 3, 4, 5].map((item) => (
               <div key={item} className="card overflow-hidden">
                 <div className="aspect-[4/3] animate-pulse bg-gray-100" />
-                <div className="space-y-3 p-5">
+                <div className="space-y-3 p-3 sm:p-5">
                   <div className="h-4 w-24 animate-pulse rounded bg-gray-100" />
                   <div className="h-6 w-3/4 animate-pulse rounded bg-gray-100" />
                   <div className="h-10 w-full animate-pulse rounded bg-gray-100" />
@@ -274,7 +274,7 @@ export default function PackagesPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
                 {visiblePackages.map((item) => (
                   <article
                     key={item._id}
@@ -289,31 +289,34 @@ export default function PackagesPage() {
                       />
                     </div>
 
-                    <div className="flex flex-1 flex-col p-5">
-                      <span className="w-fit max-w-full truncate rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">
+                    <div className="flex flex-1 flex-col p-3 sm:p-5">
+                      <span className="w-fit max-w-full truncate rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700 sm:px-3 sm:py-1 sm:text-xs">
                         {item.category}
                       </span>
 
-                      <h2 className="mt-3 line-clamp-2 text-lg font-bold leading-snug text-gray-900 sm:text-xl">
+                      <h2 className="mt-2 line-clamp-2 text-sm font-bold leading-snug text-gray-900 sm:mt-3 sm:text-lg lg:text-xl">
                         {item.name}
                       </h2>
 
-                      <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-gray-600">
+                      <p className="mt-1.5 line-clamp-2 flex-1 text-xs leading-relaxed text-gray-600 sm:mt-2 sm:line-clamp-3 sm:text-sm">
                         {item.description}
                       </p>
 
-                      <div className="mt-5 flex items-end justify-between gap-3 border-t border-gray-100 pt-4">
+                      <div className="mt-3 flex flex-col items-start gap-1.5 border-t border-gray-100 pt-3 sm:mt-5 sm:flex-row sm:items-end sm:justify-between sm:gap-3 sm:pt-4">
                         <div>
-                          <p className="text-xs text-gray-500">Price per person</p>
-                          <p className="text-xl font-bold text-orange-700">
+                          <p className="text-[10px] text-gray-500 sm:text-xs">Price per person</p>
+                          <p className="text-base font-bold text-orange-700 sm:text-xl">
                             ৳{item.pricePerPerson}
                           </p>
                         </div>
 
-                        <p className="text-sm text-gray-500">Min. {item.minGuests} guests</p>
+                        <p className="text-[11px] text-gray-500 sm:text-sm">Min. {item.minGuests} guests</p>
                       </div>
 
-                      <Link href={`/packages/${item._id}`} className="btn btn-primary mt-4 w-full">
+                      <Link
+                        href={`/packages/${item._id}`}
+                        className="btn btn-primary mt-3 w-full px-2 py-2 text-xs sm:mt-4 sm:px-5 sm:py-3 sm:text-sm"
+                      >
                         View Details
                       </Link>
                     </div>

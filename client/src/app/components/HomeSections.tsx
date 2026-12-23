@@ -65,11 +65,11 @@ export default function HomeSections() {
         </div>
 
         {loading ? (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading featured packages">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3" aria-label="Loading featured packages">
             {[0, 1, 2].map((item) => (
               <div key={item} className="card overflow-hidden">
                 <div className="aspect-[4/3] animate-pulse bg-gray-100" />
-                <div className="space-y-3 p-5">
+                <div className="space-y-3 p-3 sm:p-5">
                   <div className="h-4 w-24 animate-pulse rounded bg-gray-100" />
                   <div className="h-5 w-3/4 animate-pulse rounded bg-gray-100" />
                   <div className="h-10 w-full animate-pulse rounded bg-gray-100" />
@@ -83,7 +83,7 @@ export default function HomeSections() {
             <p className="mt-1 text-sm text-gray-500">Featured catering packages will appear here.</p>
           </div>
         ) : (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
             {packages.map((item) => (
               <article key={item._id} className="card group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md">
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-orange-50">
@@ -94,27 +94,30 @@ export default function HomeSections() {
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <span className="w-fit max-w-full truncate rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">
+                <div className="flex flex-1 flex-col p-3 sm:p-5">
+                  <span className="w-fit max-w-full truncate rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700 sm:px-3 sm:py-1 sm:text-xs">
                     {item.category}
                   </span>
-                  <h3 className="mt-3 line-clamp-2 text-lg font-bold leading-snug text-gray-900">
+                  <h3 className="mt-2 line-clamp-2 text-sm font-bold leading-snug text-gray-900 sm:mt-3 sm:text-lg">
                     {item.name}
                   </h3>
-                  <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-gray-600">
+                  <p className="mt-1.5 line-clamp-2 flex-1 text-xs leading-relaxed text-gray-600 sm:mt-2 sm:text-sm">
                     {item.description}
                   </p>
-                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                  <div className="mt-3 flex flex-col items-start gap-1.5 border-t border-gray-100 pt-3 sm:mt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-4">
                     <div>
-                      <p className="text-xs text-gray-500">From</p>
-                      <p className="text-base font-bold text-orange-700">
+                      <p className="text-[10px] text-gray-500 sm:text-xs">From</p>
+                      <p className="text-sm font-bold text-orange-700 sm:text-base">
                         ৳{item.pricePerPerson}
-                        <span className="text-xs font-medium text-gray-500"> /person</span>
+                        <span className="text-[10px] font-medium text-gray-500 sm:text-xs"> /person</span>
                       </p>
                     </div>
-                    <p className="text-xs text-gray-500">Min. {item.minGuests} guests</p>
+                    <p className="text-[11px] text-gray-500 sm:text-xs">Min. {item.minGuests} guests</p>
                   </div>
-                  <Link href={`/packages/${item._id}`} className="btn btn-secondary btn-sm mt-4 w-full">
+                  <Link
+                    href={`/packages/${item._id}`}
+                    className="btn btn-secondary mt-3 w-full px-2 py-2 text-xs sm:mt-4 sm:px-5 sm:py-3 sm:text-sm"
+                  >
                     View Details
                   </Link>
                 </div>
@@ -130,7 +133,7 @@ export default function HomeSections() {
             <p className="eyebrow">Browse by occasion</p>
             <h2 className="section-heading mt-3">Popular Categories</h2>
           </div>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
             {visibleCategories.map((category) => (
               <article key={category.name} className="card flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md">
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-orange-50">
@@ -141,9 +144,9 @@ export default function HomeSections() {
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <h3 className="text-lg font-bold text-gray-900">{category.name}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-gray-600">{category.description}</p>
+                <div className="flex flex-1 flex-col p-3 sm:p-5">
+                  <h3 className="line-clamp-2 text-sm font-bold leading-snug text-gray-900 sm:text-lg">{category.name}</h3>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-600 sm:mt-1.5 sm:text-sm">{category.description}</p>
                 </div>
               </article>
             ))}

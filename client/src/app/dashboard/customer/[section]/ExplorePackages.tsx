@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
 
 interface CateringPackage {
@@ -25,6 +25,7 @@ type SortOption = 'default' | 'price-asc' | 'price-desc';
 
 export default function ExplorePackages() {
   const [packages, setPackages] = useState<CateringPackage[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -34,12 +35,33 @@ export default function ExplorePackages() {
   const [maxPrice, setMaxPrice] = useState('');
 
   useEffect(() => {
+    void fetch('/api/categories', { cache: 'no-store' })
+      .then((response) => response.json())
+      .then((result: { success: boolean; data?: Array<{ name: string }> }) => {
+        if (result.success && Array.isArray(result.data)) {
+          setCategories(result.data.map((item) => item.name).filter(Boolean).sort());
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
     const loadPackages = async () => {
       setLoading(true);
       setError('');
 
       try {
-        const response = await fetch('/api/packages?limit=100', {
+        const params = new URLSearchParams({ limit: '100' });
+        if (search.trim()) params.set('search', search.trim());
+        if (category) params.set('category', category);
+        if (sort === 'price-asc') params.set('sort', 'price_asc');
+        if (sort === 'price-desc') params.set('sort', 'price_desc');
+        if (minPrice.trim()) params.set('minPrice', minPrice.trim());
+        if (maxPrice.trim()) params.set('maxPrice', maxPrice.trim());
+
+        const response = await fetch(`/api/packages?${params.toString()}`, {
           credentials: 'include',
           cache: 'no-store',
         });
@@ -49,45 +71,24 @@ export default function ExplorePackages() {
           throw new Error(result?.message || 'Could not load catering packages');
         }
 
-        setPackages(result.data.filter((item) => item.isActive !== false));
+        if (!cancelled) {
+          setPackages(result.data.filter((item) => item.isActive !== false));
+        }
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : 'Could not load packages');
+        if (!cancelled) {
+          setError(loadError instanceof Error ? loadError.message : 'Could not load packages');
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
-    void loadPackages();
-  }, []);
-
-  const categories = useMemo(
-    () => Array.from(new Set(packages.map((item) => item.category))).sort(),
-    [packages],
-  );
-
-  const filteredPackages = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const minimum = minPrice.trim() ? Number(minPrice) : null;
-    const maximum = maxPrice.trim() ? Number(maxPrice) : null;
-
-    const filtered = packages.filter((item) => {
-      if (term && !item.name.toLowerCase().includes(term)) return false;
-      if (category && item.category !== category) return false;
-      if (minimum !== null && item.pricePerPerson < minimum) return false;
-      if (maximum !== null && item.pricePerPerson > maximum) return false;
-      return true;
-    });
-
-    if (sort === 'price-asc') {
-      return [...filtered].sort((a, b) => a.pricePerPerson - b.pricePerPerson);
-    }
-
-    if (sort === 'price-desc') {
-      return [...filtered].sort((a, b) => b.pricePerPerson - a.pricePerPerson);
-    }
-
-    return filtered;
-  }, [packages, search, category, sort, minPrice, maxPrice]);
+    const timer = window.setTimeout(() => void loadPackages(), 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [search, category, sort, minPrice, maxPrice]);
 
   const clearFilters = () => {
     setSearch('');
@@ -191,7 +192,7 @@ export default function ExplorePackages() {
         <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
           {error}
         </div>
-      ) : filteredPackages.length === 0 ? (
+      ) : packages.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
           <DashboardIcon name="box" className="mx-auto h-8 w-8 text-gray-300" />
           <p className="mt-3 font-semibold text-gray-700">No catering packages found</p>
@@ -200,12 +201,12 @@ export default function ExplorePackages() {
       ) : (
         <>
           <p className="text-sm text-gray-500">
-            <span className="font-semibold text-gray-900">{filteredPackages.length}</span>{' '}
+            <span className="font-semibold text-gray-900">{packages.length}</span>{' '}
             available packages
           </p>
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {filteredPackages.map((item) => (
+            {packages.map((item) => (
               <article
                 key={item._id}
                 className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"

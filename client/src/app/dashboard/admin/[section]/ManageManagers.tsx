@@ -2,6 +2,8 @@
 
 import { type FormEvent, useEffect, useState } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import StatusBadge from '@/app/components/dashboard/StatusBadge';
+import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 
 interface ManagerUser {
   id: string;
@@ -64,6 +66,7 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<ApiRe
 }
 
 export default function ManageManagers() {
+  const confirm = useConfirm();
   const [managers, setManagers] = useState<ManagerUser[]>([]);
   const [customers, setCustomers] = useState<ManagerUser[]>([]);
   const [search, setSearch] = useState('');
@@ -111,10 +114,6 @@ export default function ManageManagers() {
     }
   };
 
-  useEffect(() => {
-    void loadManagers();
-  }, []);
-
   const openAddManager = async () => {
     setAddOpen(true);
     setError('');
@@ -132,6 +131,13 @@ export default function ManageManagers() {
   const promoteCustomer = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedCustomer) return;
+    const target = customers.find((customer) => customer.id === selectedCustomer);
+    const confirmed = await confirm({
+      title: 'Authorize catering manager?',
+      message: `${target?.name || 'This customer'} will be promoted to Catering Manager.`,
+      confirmLabel: 'Authorize',
+    });
+    if (!confirmed) return;
 
     setBusyId(selectedCustomer);
     setError('');
@@ -155,6 +161,16 @@ export default function ManageManagers() {
 
   const toggleStatus = async (manager: ManagerUser) => {
     const nextStatus = manager.isActive === false ? true : false;
+    const confirmed = await confirm({
+      title: nextStatus ? 'Activate manager account?' : 'Deactivate manager account?',
+      message: nextStatus
+        ? `${manager.name} will be able to access the manager dashboard again.`
+        : `${manager.name} will lose access to the manager dashboard.`,
+      confirmLabel: nextStatus ? 'Activate' : 'Deactivate',
+      tone: nextStatus ? 'default' : 'danger',
+    });
+    if (!confirmed) return;
+
     setBusyId(manager.id);
     setError('');
     setNotice('');
@@ -188,6 +204,15 @@ export default function ManageManagers() {
   };
 
   const reviewApplication = async (id: string, action: 'approve' | 'reject') => {
+    const application = applications.find((item) => item.id === id);
+    const confirmed = await confirm({
+      title: action === 'approve' ? 'Approve manager application?' : 'Reject manager application?',
+      message: `${application?.name || 'This applicant'}'s request will be ${action === 'approve' ? 'approved and their role changed to manager' : 'rejected'}.`,
+      confirmLabel: action === 'approve' ? 'Approve' : 'Reject',
+      tone: action === 'approve' ? 'default' : 'danger',
+    });
+    if (!confirmed) return;
+
     setBusyId(id);
     setError('');
     setNotice('');
@@ -278,7 +303,7 @@ export default function ManageManagers() {
               placeholder="Search name, email..."
               className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-orange-400 sm:w-64"
             />
-            <button type="submit" className="rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white">
+            <button type="submit" className="rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700">
               Search
             </button>
           </form>
@@ -314,9 +339,7 @@ export default function ManageManagers() {
                       </td>
                       <td className="px-5 py-4 text-gray-600">{manager.phone || 'Not provided'}</td>
                       <td className="px-5 py-4">
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                          {active ? 'Active' : 'Deactivated'}
-                        </span>
+                        <StatusBadge status={active ? 'Active' : 'Deactivated'} />
                       </td>
                       <td className="px-5 py-4 text-gray-600">
                         {manager.createdAt

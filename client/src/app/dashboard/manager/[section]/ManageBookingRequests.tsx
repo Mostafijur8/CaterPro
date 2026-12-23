@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import StatusBadge from '@/app/components/dashboard/StatusBadge';
+import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 
 interface BookingRecord {
   _id: string;
@@ -46,8 +48,10 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<ApiRe
 }
 
 export default function ManageBookingRequests() {
+  const confirm = useConfirm();
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [status, setStatus] = useState('');
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -75,6 +79,17 @@ export default function ManageBookingRequests() {
   }, []);
 
   const updateBookingStatus = async (booking: BookingRecord, action: 'accept' | 'reject') => {
+    const confirmed = await confirm({
+      title: action === 'accept' ? 'Accept booking request?' : 'Reject booking request?',
+      message:
+        action === 'accept'
+          ? 'The customer will be notified that this booking is confirmed.'
+          : 'The customer will be notified that this booking request was rejected.',
+      confirmLabel: action === 'accept' ? 'Accept booking' : 'Reject booking',
+      tone: action === 'accept' ? 'default' : 'danger',
+    });
+    if (!confirmed) return;
+
     setBusyId(booking._id);
     setError('');
     setNotice('');
@@ -106,6 +121,15 @@ export default function ManageBookingRequests() {
     }
   };
 
+  const term = search.trim().toLowerCase();
+  const visibleBookings = term
+    ? bookings.filter((booking) =>
+        `${booking.packageSnapshot?.name || booking.packageId?.name || ''} ${booking.customerId?.name || ''} ${booking.customerId?.email || ''} ${booking._id}`
+          .toLowerCase()
+          .includes(term),
+      )
+    : bookings;
+
   return (
     <div className="space-y-6">
       <section className="rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:p-8">
@@ -133,9 +157,15 @@ export default function ManageBookingRequests() {
         <div className="flex flex-col gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-lg font-bold text-gray-900">My Booking Requests</h3>
-            <p className="text-sm text-gray-500">{bookings.length} bookings</p>
+            <p className="text-sm text-gray-500">{visibleBookings.length} bookings</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search customer or package..."
+              className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-orange-400 sm:w-56"
+            />
             <select
               value={status}
               onChange={(event) => setStatus(event.target.value)}
@@ -151,7 +181,7 @@ export default function ManageBookingRequests() {
             <button
               type="button"
               onClick={() => void loadBookings()}
-              className="h-10 rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white"
+              className="h-10 rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700"
             >
               Filter
             </button>
@@ -160,7 +190,7 @@ export default function ManageBookingRequests() {
 
         {loading ? (
           <p className="p-6 text-sm text-gray-500">Loading booking requests...</p>
-        ) : bookings.length === 0 ? (
+        ) : visibleBookings.length === 0 ? (
           <div className="p-10 text-center">
             <DashboardIcon name="calendar" className="mx-auto h-8 w-8 text-gray-300" />
             <p className="mt-3 font-semibold text-gray-700">No booking requests found</p>
@@ -180,7 +210,7 @@ export default function ManageBookingRequests() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {bookings.map((booking) => (
+                {visibleBookings.map((booking) => (
                   <tr key={booking._id} className="hover:bg-gray-50/70">
                     <td className="px-5 py-4">
                       <p className="font-semibold text-gray-900">
@@ -202,9 +232,7 @@ export default function ManageBookingRequests() {
                       ৳{booking.totalAmount.toLocaleString('en-BD')}
                     </td>
                     <td className="px-5 py-4">
-                      <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">
-                        {booking.bookingStatus}
-                      </span>
+                      <StatusBadge status={booking.bookingStatus} />
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-2">

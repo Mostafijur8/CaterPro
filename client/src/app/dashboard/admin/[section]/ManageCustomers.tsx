@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import StatusBadge from '@/app/components/dashboard/StatusBadge';
+import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 
 interface CustomerUser {
   id: string;
@@ -54,6 +56,7 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<ApiRe
 }
 
 export default function ManageCustomers() {
+  const confirm = useConfirm();
   const [customers, setCustomers] = useState<CustomerUser[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -83,6 +86,13 @@ export default function ManageCustomers() {
   }, []);
 
   const changeRole = async (customer: CustomerUser, role: 'ADMIN' | 'MANAGER') => {
+    const confirmed = await confirm({
+      title: 'Change customer role?',
+      message: `${customer.name} will be changed to ${role === 'ADMIN' ? 'an Admin' : 'a Catering Manager'}.`,
+      confirmLabel: 'Change role',
+    });
+    if (!confirmed) return;
+
     setBusyId(customer.id);
     setError('');
     setNotice('');
@@ -159,7 +169,7 @@ export default function ManageCustomers() {
               placeholder="Search name or email..."
               className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-orange-400 sm:w-64"
             />
-            <button type="submit" className="rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white">
+            <button type="submit" className="rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700">
               Search
             </button>
           </form>
@@ -195,15 +205,7 @@ export default function ManageCustomers() {
                       {customer.phone || 'Not provided'}
                     </td>
                     <td className="px-5 py-4">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          customer.isActive === false
-                            ? 'bg-red-100 text-red-700'
-                            : 'bg-emerald-100 text-emerald-700'
-                        }`}
-                      >
-                        {customer.isActive === false ? 'Deactivated' : 'Active'}
-                      </span>
+                      <StatusBadge status={customer.isActive === false ? 'Deactivated' : 'Active'} />
                     </td>
                     <td className="px-5 py-4 text-gray-600">
                       {customer.createdAt

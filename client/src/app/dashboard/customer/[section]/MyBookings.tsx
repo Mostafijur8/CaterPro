@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import StatusBadge from '@/app/components/dashboard/StatusBadge';
+import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 
 interface BookingRecord {
   _id: string;
@@ -42,6 +44,7 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<ApiRe
 }
 
 export default function MyBookings() {
+  const confirm = useConfirm();
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
@@ -83,7 +86,14 @@ export default function MyBookings() {
   };
 
   const cancelBooking = async (booking: BookingRecord) => {
-    if (!window.confirm('Cancel this pending booking request?')) return;
+    const confirmed = await confirm({
+      title: 'Cancel booking request?',
+      message: 'This pending booking request will be cancelled. This action cannot be undone.',
+      confirmLabel: 'Cancel booking',
+      cancelLabel: 'Keep booking',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     setBusyId(booking._id);
     setError('');
@@ -138,7 +148,7 @@ export default function MyBookings() {
             <button
               type="button"
               onClick={() => void loadBookings()}
-              className="h-10 rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white"
+              className="h-10 rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700"
             >
               Filter
             </button>
@@ -189,20 +199,10 @@ export default function MyBookings() {
                       ৳{booking.totalAmount.toLocaleString('en-BD')}
                     </td>
                     <td className="px-5 py-4">
-                      <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">
-                        {booking.bookingStatus}
-                      </span>
+                      <StatusBadge status={booking.bookingStatus} />
                     </td>
                     <td className="px-5 py-4">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          booking.paymentStatus === 'Paid'
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
-                        {booking.paymentStatus}
-                      </span>
+                      <StatusBadge status={booking.paymentStatus} />
                     </td>
                     <td className="px-5 py-4 text-right">
                       <div className="flex justify-end gap-2">

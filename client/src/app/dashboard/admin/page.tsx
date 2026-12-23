@@ -1,4 +1,5 @@
 import DashboardIcon, { type DashboardIconName } from '@/app/components/dashboard/icons';
+import SimpleBarChart from '@/app/components/dashboard/SimpleBarChart';
 import { requireDashboardRole } from '@/app/lib/dashboard-auth';
 import { headers } from 'next/headers';
 
@@ -49,6 +50,28 @@ async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
   return result.data;
 }
 
+interface AdminRevenue {
+  totalRevenue: number;
+  totalPaidTransactions: number;
+  monthly: Array<{ month: string; revenue: number; transactions: number }>;
+  byMethod: Array<{ paymentMethod: string; revenue: number; transactions: number }>;
+}
+
+async function getAdminRevenue(): Promise<AdminRevenue> {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!apiUrl) throw new Error('API URL is not configured');
+  const requestHeaders = await headers();
+  const cookie = requestHeaders.get('cookie');
+  const response = await fetch(`${apiUrl.replace(/\/$/, '')}/api/admin/dashboard/revenue`, {
+    cache: 'no-store',
+    headers: cookie ? { cookie } : undefined,
+  });
+  if (!response.ok) throw new Error('Failed to load revenue analytics');
+  const result = (await response.json()) as { success: boolean; data: AdminRevenue };
+  if (!result.success) throw new Error('Failed to load revenue analytics');
+  return result.data;
+}
+
 const formatRevenue = (value: number) =>
   new Intl.NumberFormat('en-BD', {
     style: 'currency',
@@ -61,10 +84,11 @@ export default async function AdminDashboardPage() {
   const firstName = session.user.name.trim().split(/\s+/)[0] || 'Admin';
 
   let stats: AdminDashboardStats | null = null;
+  let revenue: AdminRevenue | null = null;
   let loadError: string | null = null;
 
   try {
-    stats = await getAdminDashboardStats();
+    [stats, revenue] = await Promise.all([getAdminDashboardStats(), getAdminRevenue()]);
   } catch (error) {
     loadError = error instanceof Error ? error.message : 'Failed to load admin dashboard statistics';
   }
@@ -162,6 +186,29 @@ export default async function AdminDashboardPage() {
                 <p className="mt-1 text-xs text-gray-400">{card.hint}</p>
               </div>
             ))}
+          </div>
+        </section>
+      )}
+
+      {stats && revenue && (
+        <section className="grid gap-4 lg:grid-cols-2" aria-label="Platform analytics">
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <h3 className="text-lg font-bold text-gray-900">Monthly Revenue</h3>
+            <p className="mb-4 text-sm text-gray-500">Paid transactions grouped by month.</p>
+            <SimpleBarChart
+              data={revenue.monthly.map((row) => ({ label: row.month, value: row.revenue }))}
+              formatValue={(value) => `৳${value.toLocaleString('en-BD')}`}
+              emptyMessage="No paid revenue to visualize yet."
+            />
+          </div>
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <h3 className="text-lg font-bold text-gray-900">Revenue by Payment Method</h3>
+            <p className="mb-4 text-sm text-gray-500">Paid revenue split by gateway / method.</p>
+            <SimpleBarChart
+              data={revenue.byMethod.map((row) => ({ label: row.paymentMethod || 'Unknown', value: row.revenue }))}
+              formatValue={(value) => `৳${value.toLocaleString('en-BD')}`}
+              emptyMessage="No payment method data yet."
+            />
           </div>
         </section>
       )}

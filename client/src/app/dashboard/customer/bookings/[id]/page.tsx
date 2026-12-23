@@ -39,20 +39,20 @@ export default function CustomerBookingDetailsPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <main className="p-10 text-center text-sm text-gray-500">Loading booking details...</main>;
+  if (loading) return <div className="animate-pulse rounded-2xl border border-gray-200 bg-white p-10 text-center text-sm text-gray-500">Loading booking details...</div>;
   if (error || !booking) {
     return (
-      <main className="p-10 text-center">
+      <div className="p-10 text-center">
         <p className="text-red-600">{error || 'Booking not found'}</p>
         <Link href="/dashboard/customer/bookings" className="mt-4 inline-block text-sm font-semibold text-orange-600">Back to My Bookings</Link>
-      </main>
+      </div>
     );
   }
 
   const menuItems = booking.packageId?.menuItems ?? [];
 
   return (
-    <main className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-6">
       <Link href="/dashboard/customer/bookings" className="text-sm font-semibold text-orange-600">← Back to My Bookings</Link>
       <section className="rounded-2xl bg-gradient-to-r from-orange-600 to-orange-500 p-6 text-white shadow-sm sm:p-8">
         <p className="text-sm text-orange-100">Booking #{booking._id.slice(-8)}</p>
@@ -100,6 +100,6 @@ export default function CustomerBookingDetailsPage() {
           )}
         </aside>
       </div>
-    </main>
+    </div>
   );
 }

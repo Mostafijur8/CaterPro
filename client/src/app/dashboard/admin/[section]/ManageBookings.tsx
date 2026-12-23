@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import StatusBadge from '@/app/components/dashboard/StatusBadge';
+import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 
 interface BookingRecord {
   _id: string;
@@ -50,6 +52,7 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<ApiRe
 }
 
 export default function ManageBookings() {
+  const confirm = useConfirm();
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [managers, setManagers] = useState<Array<{ id: string; name: string }>>([]);
   const [search, setSearch] = useState('');
@@ -93,6 +96,14 @@ export default function ManageBookings() {
   }, []);
 
   const updateStatus = async (booking: BookingRecord, nextStatus: string) => {
+    const confirmed = await confirm({
+      title: 'Change booking status?',
+      message: `Booking #${booking._id.slice(-8)} will be marked as ${nextStatus}.`,
+      confirmLabel: 'Update status',
+      tone: nextStatus === 'Cancelled' || nextStatus === 'Rejected' ? 'danger' : 'default',
+    });
+    if (!confirmed) return;
+
     setBusyId(booking._id);
     setError('');
     setNotice('');
@@ -125,6 +136,16 @@ export default function ManageBookings() {
   };
 
   const markSuspicious = async (booking: BookingRecord, isSuspicious: boolean) => {
+    const confirmed = await confirm({
+      title: isSuspicious ? 'Mark booking as suspicious?' : 'Clear suspicious flag?',
+      message: isSuspicious
+        ? 'This booking will be flagged for fraud / issue review.'
+        : 'This booking will no longer be flagged as suspicious.',
+      confirmLabel: isSuspicious ? 'Mark suspicious' : 'Clear flag',
+      tone: isSuspicious ? 'danger' : 'default',
+    });
+    if (!confirmed) return;
+
     setBusyId(booking._id);
     setError('');
     setNotice('');
@@ -162,7 +183,7 @@ export default function ManageBookings() {
           <input type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} className="h-10 rounded-lg border border-gray-200 px-3 text-sm" />
           <select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)} className="h-10 rounded-lg border border-gray-200 px-3 text-sm"><option value="">All payments</option>{PAYMENT_STATUSES.map((status) => <option key={status}>{status}</option>)}</select>
           <select value={bookingStatus} onChange={(event) => setBookingStatus(event.target.value)} className="h-10 rounded-lg border border-gray-200 px-3 text-sm"><option value="">All statuses</option>{BOOKING_STATUSES.map((status) => <option key={status}>{status}</option>)}</select>
-          <button type="button" onClick={() => void loadBookings()} className="h-10 rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white">Apply Filters</button>
+          <button type="button" onClick={() => void loadBookings()} className="h-10 rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700">Apply Filters</button>
         </div>
       </section>
 
@@ -184,7 +205,7 @@ export default function ManageBookings() {
                     <td className="px-5 py-4 text-gray-600">{new Date(booking.eventDate).toLocaleDateString('en-BD')}</td>
                     <td className="px-5 py-4 font-semibold text-gray-900">৳{booking.totalAmount.toLocaleString('en-BD')}</td>
                     <td className="px-5 py-4"><select aria-label="Booking status" value={booking.bookingStatus} disabled={busyId === booking._id} onChange={(event) => void updateStatus(booking, event.target.value)} className="rounded-lg border border-gray-200 px-2 py-1.5 text-xs font-semibold">{BOOKING_STATUSES.map((status) => <option key={status}>{status}</option>)}</select></td>
-                    <td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${booking.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{booking.paymentStatus}</span></td>
+                    <td className="px-5 py-4"><StatusBadge status={booking.paymentStatus} /></td>
                     <td className="px-5 py-4"><div className="flex justify-end gap-2"><button type="button" onClick={() => void viewDetails(booking)} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700">Details</button>{booking.isSuspicious && <span className="rounded-lg bg-red-100 px-3 py-2 text-xs font-semibold text-red-700">Flagged</span>}</div></td>
                   </tr>
                 ))}

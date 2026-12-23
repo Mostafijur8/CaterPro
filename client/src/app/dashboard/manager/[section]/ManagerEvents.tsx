@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 
 interface Booking {
   _id: string;
@@ -17,6 +18,7 @@ interface Booking {
 }
 
 export default function ManagerEvents() {
+  const confirm = useConfirm();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [status, setStatus] = useState('Confirmed');
   const [loading, setLoading] = useState(true);
@@ -41,7 +43,12 @@ export default function ManagerEvents() {
   useEffect(() => { void load(); }, [status]);
 
   const completeEvent = async (booking: Booking) => {
-    if (!window.confirm('Mark this event as Completed?')) return;
+    const confirmed = await confirm({
+      title: 'Mark event as Completed?',
+      message: 'This will mark the booking as completed and allow the customer to pay.',
+      confirmLabel: 'Mark completed',
+    });
+    if (!confirmed) return;
     setBusyId(booking._id);
     setError('');
     try {

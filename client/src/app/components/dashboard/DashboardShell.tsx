@@ -69,6 +69,12 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
   const role = normalizeDashboardRole(user.role);
   const roleLabel = ROLE_LABELS[role];
   const navItems = DASHBOARD_NAV[role];
+  const profileHref =
+    role === 'ADMIN'
+      ? '/dashboard/admin/profile'
+      : role === 'MANAGER'
+        ? '/dashboard/manager/profile'
+        : '/dashboard/customer/profile';
   const activeItem =
     navItems.find((item) => item.href === pathname) ??
     navItems.find((item) => pathname.startsWith(`${item.href}/`));
@@ -140,7 +146,10 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
           </p>
           <ul className="space-y-1">
             {navItems.map((item) => {
-              const isActive = pathname === item.href;
+              const isOverview = item.href.split('/').length === 3;
+              const isActive = isOverview
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
               return (
                 <li key={item.href}>
@@ -164,7 +173,7 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
         </nav>
 
         <div className="shrink-0 border-t border-gray-100 p-4">
-          <div className="flex items-center gap-3">
+          <Link href={profileHref} className="flex items-center gap-3 rounded-xl p-1 transition hover:bg-orange-50">
             <Avatar user={user} className="h-10 w-10 shrink-0 text-sm" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-gray-900">{user.name}</p>
@@ -172,7 +181,7 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
                 {user.email}
               </p>
             </div>
-          </div>
+          </Link>
 
           <div className="mt-3 flex items-center justify-between gap-2">
             <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-orange-700">
@@ -218,11 +227,13 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
-            <div className="hidden text-right sm:block">
-              <p className="max-w-40 truncate text-sm font-semibold text-gray-800">{user.name}</p>
-              <p className="max-w-40 truncate text-xs text-gray-400">{user.email}</p>
-            </div>
-            <Avatar user={user} className="h-9 w-9 shrink-0 text-xs" />
+            <Link href={profileHref} className="flex shrink-0 items-center gap-3 rounded-full py-1 pl-2 pr-1 transition hover:bg-orange-50" aria-label="Open profile">
+              <div className="hidden text-right sm:block">
+                <p className="max-w-40 truncate text-sm font-semibold text-gray-800">{user.name}</p>
+                <p className="max-w-40 truncate text-xs text-gray-400">{user.email}</p>
+              </div>
+              <Avatar user={user} className="h-9 w-9 shrink-0 text-xs" />
+            </Link>
           </div>
         </header>
 

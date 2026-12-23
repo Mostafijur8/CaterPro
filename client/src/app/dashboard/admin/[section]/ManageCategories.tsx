@@ -2,6 +2,8 @@
 
 import { type FormEvent, useEffect, useState } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import StatusBadge from '@/app/components/dashboard/StatusBadge';
+import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 
 interface CategoryRecord {
   _id: string;
@@ -42,6 +44,7 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<ApiRe
 const EMPTY_CATEGORY = { name: '', description: '', image: '', isActive: true };
 
 export default function ManageCategories() {
+  const confirm = useConfirm();
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -116,6 +119,16 @@ export default function ManageCategories() {
   };
 
   const toggleVisibility = async (category: CategoryRecord) => {
+    const confirmed = await confirm({
+      title: category.isActive ? 'Deactivate category?' : 'Activate category?',
+      message: category.isActive
+        ? `"${category.name}" will be hidden from public listings.`
+        : `"${category.name}" will become visible to customers.`,
+      confirmLabel: category.isActive ? 'Deactivate' : 'Activate',
+      tone: category.isActive ? 'danger' : 'default',
+    });
+    if (!confirmed) return;
+
     setBusyId(category._id);
     setError('');
     setNotice('');
@@ -134,7 +147,13 @@ export default function ManageCategories() {
   };
 
   const deleteCategory = async (category: CategoryRecord) => {
-    if (!window.confirm(`Delete "${category.name}"?`)) return;
+    const confirmed = await confirm({
+      title: `Delete "${category.name}"?`,
+      message: 'This category will be permanently removed. Categories with existing packages may be protected.',
+      confirmLabel: 'Delete category',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     setBusyId(category._id);
     setError('');
     setNotice('');
@@ -198,12 +217,12 @@ export default function ManageCategories() {
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div><h4 className="font-bold text-gray-900">{category.name}</h4><p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-gray-500">{category.description || 'No description provided.'}</p></div>
-                    <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${category.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'}`}>{category.isActive ? 'Active' : 'Inactive'}</span>
+                    <StatusBadge status={category.isActive ? 'Active' : 'Inactive'} />
                   </div>
                   <p className="mt-3 text-xs text-gray-400">{category.packageCount} package{category.packageCount === 1 ? '' : 's'} · {category.activePackageCount} active</p>
                   <div className="mt-4 flex gap-2">
                     <button type="button" onClick={() => openEdit(category)} disabled={busyId === category._id} className="flex-1 rounded-lg border border-orange-200 px-3 py-2 text-xs font-semibold text-orange-700">Edit</button>
-                    <button type="button" onClick={() => void toggleVisibility(category)} disabled={busyId === category._id} className="flex-1 rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">{category.isActive ? 'Deactivate' : 'Activate'}</button>
+                    <button type="button" onClick={() => void toggleVisibility(category)} disabled={busyId === category._id} className="flex-1 rounded-lg bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700">{category.isActive ? 'Deactivate' : 'Activate'}</button>
                     <button type="button" onClick={() => void deleteCategory(category)} disabled={busyId === category._id} className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">Delete</button>
                   </div>
                 </div>

@@ -32,6 +32,7 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavItem[]> = {
     { label: 'Categories', href: '/dashboard/admin/categories', icon: 'tag' },
     { label: 'Bookings', href: '/dashboard/admin/bookings', icon: 'calendar' },
     { label: 'Transactions', href: '/dashboard/admin/transactions', icon: 'receipt' },
+    { label: 'Profile', href: '/dashboard/admin/profile', icon: 'user' },
   ],
 };
 

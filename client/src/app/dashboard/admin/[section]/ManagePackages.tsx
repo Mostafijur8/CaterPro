@@ -2,6 +2,8 @@
 
 import { type FormEvent, useEffect, useState } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import StatusBadge from '@/app/components/dashboard/StatusBadge';
+import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 import { useToast } from '@/app/components/ToastProvider';
 
 interface PackageRecord {
@@ -56,6 +58,7 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<ApiRe
 }
 
 export default function ManagePackages() {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const [packages, setPackages] = useState<PackageRecord[]>([]);
   const [search, setSearch] = useState('');
@@ -116,6 +119,16 @@ export default function ManagePackages() {
   };
 
   const toggleVisibility = async (item: PackageRecord) => {
+    const confirmed = await confirm({
+      title: item.isActive ? 'Hide this package?' : 'Publish this package?',
+      message: item.isActive
+        ? `"${item.name}" will be hidden from public listings.`
+        : `"${item.name}" will become visible to customers.`,
+      confirmLabel: item.isActive ? 'Hide' : 'Publish',
+      tone: item.isActive ? 'danger' : 'default',
+    });
+    if (!confirmed) return;
+
     setBusyId(item._id);
     setError('');
     setNotice('');
@@ -152,7 +165,13 @@ export default function ManagePackages() {
   };
 
   const removePackage = async (item: PackageRecord) => {
-    if (!window.confirm(`Remove "${item.name}"?`)) return;
+    const confirmed = await confirm({
+      title: `Remove "${item.name}"?`,
+      message: 'This package will be permanently removed if it has no active bookings.',
+      confirmLabel: 'Remove package',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     setBusyId(item._id);
     setError('');
@@ -270,7 +289,7 @@ export default function ManagePackages() {
           <button
             type="button"
             onClick={() => void loadPackages()}
-            className="h-10 rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white"
+            className="h-10 rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700"
           >
             Search & Filter
           </button>
@@ -315,9 +334,7 @@ export default function ManagePackages() {
                       {item.manager?.name || 'Not assigned'}
                     </td>
                     <td className="px-5 py-4">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${item.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'}`}>
-                        {item.isActive ? 'Published' : 'Hidden'}
-                      </span>
+                      <StatusBadge status={item.isActive ? 'Published' : 'Hidden'} />
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-2">
@@ -327,7 +344,7 @@ export default function ManagePackages() {
                         <button type="button" onClick={() => setEditing({ ...item, images: item.images ?? [], menuItems: item.menuItems ?? [], additionalInfo: item.additionalInfo ?? '' })} disabled={busyId === item._id} className="rounded-lg border border-orange-200 px-3 py-2 text-xs font-semibold text-orange-700">
                           Edit
                         </button>
-                        <button type="button" onClick={() => void toggleVisibility(item)} disabled={busyId === item._id} className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">
+                        <button type="button" onClick={() => void toggleVisibility(item)} disabled={busyId === item._id} className="rounded-lg bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700">
                           {item.isActive ? 'Hide' : 'Publish'}
                         </button>
                         <button type="button" onClick={() => void removePackage(item)} disabled={busyId === item._id} className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">

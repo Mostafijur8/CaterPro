@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 
 interface ManagedPackage {
   _id: string;
@@ -127,7 +128,10 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 export default function ManagePackages() {
+  const confirm = useConfirm();
   const [packages, setPackages] = useState<ManagedPackage[]>([]);
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState<Notice>(null);
@@ -309,7 +313,13 @@ export default function ManagePackages() {
   };
 
   const handleDelete = async (item: ManagedPackage) => {
-    if (!window.confirm(`Delete "${item.name}"? This action cannot be undone.`)) return;
+    const confirmed = await confirm({
+      title: `Delete "${item.name}"?`,
+      message: 'This package will be removed from your storefront. This action cannot be undone.',
+      confirmLabel: 'Delete package',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     setDeletingId(item._id);
     setNotice(null);
@@ -340,6 +350,19 @@ export default function ManagePackages() {
       setDeletingId('');
     }
   };
+
+  const categories = useMemo(
+    () => Array.from(new Set(packages.map((item) => item.category))).sort(),
+    [packages],
+  );
+  const visiblePackages = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return packages.filter((item) => {
+      if (categoryFilter && item.category !== categoryFilter) return false;
+      if (!term) return true;
+      return `${item.name} ${item.description} ${item.category}`.toLowerCase().includes(term);
+    });
+  }, [packages, search, categoryFilter]);
 
   return (
     <>
@@ -426,8 +449,52 @@ export default function ManagePackages() {
       )}
 
       {!loading && !loadError && packages.length > 0 && (
+        <section className="mb-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search packages..."
+              className="h-10 rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-orange-400 sm:col-span-2"
+            />
+            <select
+              value={categoryFilter}
+              onChange={(event) => setCategoryFilter(event.target.value)}
+              className="h-10 rounded-lg border border-gray-200 px-3 text-sm"
+            >
+              <option value="">All categories</option>
+              {categories.map((category) => (
+                <option key={category} value={category}>{category}</option>
+              ))}
+            </select>
+          </div>
+          <div className="mt-3 flex items-center justify-between text-xs text-gray-500">
+            <span>{visiblePackages.length} of {packages.length} packages</span>
+            {(search || categoryFilter) && (
+              <button
+                type="button"
+                onClick={() => { setSearch(''); setCategoryFilter(''); }}
+                className="font-semibold text-orange-600 hover:text-orange-700"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {!loading && !loadError && packages.length > 0 && visiblePackages.length === 0 && (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
+          <DashboardIcon name="box" className="h-8 w-8 text-gray-300" />
+          <p className="mt-3 font-semibold text-gray-700">No packages match your filters</p>
+          <p className="mt-1 text-sm text-gray-500">Try changing or clearing the applied filters.</p>
+        </div>
+      )}
+
+      {!loading && !loadError && visiblePackages.length > 0 && (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {packages.map((item) => (
+          {visiblePackages.map((item) => (
             <article
               key={item._id}
               className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"

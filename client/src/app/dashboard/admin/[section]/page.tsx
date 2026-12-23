@@ -8,6 +8,7 @@ import ManagePackages from './ManagePackages';
 import ManageCategories from './ManageCategories';
 import ManageBookings from './ManageBookings';
 import ManageTransactions from './ManageTransactions';
+import AdminProfile from '../profile/AdminProfile';
 
 export default async function AdminDashboardSectionPage({
   params,
@@ -44,6 +45,10 @@ export default async function AdminDashboardSectionPage({
 
   if (section === 'transactions') {
     return <ManageTransactions />;
+  }
+
+  if (section === 'profile') {
+    return <AdminProfile />;
   }
 
   return (

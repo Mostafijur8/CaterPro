@@ -23,6 +23,10 @@ function getInitials(name: string) {
     .join('') || 'U';
 }
 
+function getUppercaseName(name: string) {
+  return name.trim().replace(/\s+/g, ' ').toUpperCase();
+}
+
 function NavbarAvatar({ name, image, size = 'h-9 w-9' }: { name: string; image?: string | null; size?: string }) {
   if (image) {
     return (
@@ -60,6 +64,11 @@ export default function Navbar() {
     document.addEventListener('mousedown', closeDropdown);
     return () => document.removeEventListener('mousedown', closeDropdown);
   }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+    setProfileOpen(false);
+  }, [pathname]);
 
   const logout = async () => {
     if (isLoggingOut) return;
@@ -144,7 +153,11 @@ export default function Navbar() {
                 aria-haspopup="menu"
               >
                 <NavbarAvatar name={user.name || ''} image={user.image} />
-                <span className="max-w-28 truncate">{user.name?.trim() || 'User'}</span>
+                <span className="max-w-28 truncate rounded-lg bg-orange-50 px-2 py-1 text-sm font-bold">
+                  <span className="bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent">
+                    {getUppercaseName(user.name || '') || 'User'}
+                  </span>
+                </span>
                 <svg className="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                   <path
                     fillRule="evenodd"
@@ -160,7 +173,11 @@ export default function Navbar() {
                   role="menu"
                 >
                   <div className="border-b border-gray-100 px-3 pb-2.5 pt-1.5">
-                    <p className="truncate text-sm font-semibold text-gray-900">{user.name?.trim() || 'User'}</p>
+                    <p className="truncate rounded-lg bg-orange-50 px-2 py-1 text-sm font-bold">
+                      <span className="bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent">
+                        {getUppercaseName(user.name || '') || 'User'}
+                      </span>
+                    </p>
                   </div>
                   <Link
                     href={dashboardHref}
@@ -265,7 +282,11 @@ export default function Navbar() {
                   <div className="mb-1 flex items-center gap-3 px-3 py-2">
                     <NavbarAvatar name={user.name || ''} image={user.image} />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-gray-900">{user.name?.trim() || 'User'}</p>
+                      <p className="truncate rounded-lg bg-orange-50 px-2 py-1 text-sm font-bold">
+                        <span className="bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent">
+                          {getUppercaseName(user.name || '') || 'User'}
+                        </span>
+                      </p>
                     </div>
                   </div>
                   <Link

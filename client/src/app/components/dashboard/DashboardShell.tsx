@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -41,6 +41,10 @@ function getInitials(name: string) {
   return initials || 'U';
 }
 
+function getDisplayName(name: string) {
+  return name.trim() || 'User';
+}
+
 function Avatar({ user, className }: { user: DashboardUser; className: string }) {
   if (user.image) {
     return (
@@ -65,9 +69,23 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const closeDropdown = (event: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', closeDropdown);
+    return () => document.removeEventListener('mousedown', closeDropdown);
+  }, []);
 
   const role = normalizeDashboardRole(user.role);
   const roleLabel = ROLE_LABELS[role];
+  const displayName = getDisplayName(user.name);
   const navItems = DASHBOARD_NAV[role];
   const profileHref =
     role === 'ADMIN'
@@ -84,6 +102,7 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
 
     setIsLoggingOut(true);
     setLogoutError('');
+    setProfileOpen(false);
 
     try {
       const { error } = await authClient.signOut();
@@ -174,12 +193,9 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
 
         <div className="shrink-0 border-t border-gray-100 p-4">
           <Link href={profileHref} className="flex items-center gap-3 rounded-xl p-1 transition hover:bg-orange-50">
-            <Avatar user={user} className="h-10 w-10 shrink-0 text-sm" />
+            <Avatar user={{ ...user, name: displayName }} className="h-10 w-10 shrink-0 text-sm" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-gray-900">{user.name}</p>
-              <p className="truncate text-xs text-gray-500" title={user.email}>
-                {user.email}
-              </p>
+              <p className="truncate text-sm font-semibold text-gray-900">{displayName}</p>
             </div>
           </Link>
 
@@ -226,14 +242,60 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
-            <Link href={profileHref} className="flex shrink-0 items-center gap-3 rounded-full py-1 pl-2 pr-1 transition hover:bg-orange-50" aria-label="Open profile">
+          <div ref={profileRef} className="relative flex shrink-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setProfileOpen((open) => !open)}
+              className="flex shrink-0 items-center gap-3 rounded-full py-1 pl-2 pr-1 transition hover:bg-orange-50"
+              aria-label="Open profile menu"
+              aria-expanded={profileOpen}
+              aria-haspopup="menu"
+            >
               <div className="hidden text-right sm:block">
-                <p className="max-w-40 truncate text-sm font-semibold text-gray-800">{user.name}</p>
-                <p className="max-w-40 truncate text-xs text-gray-400">{user.email}</p>
+                <p className="max-w-40 truncate text-sm font-semibold text-gray-800">{displayName}</p>
               </div>
-              <Avatar user={user} className="h-9 w-9 shrink-0 text-xs" />
-            </Link>
+              <Avatar user={{ ...user, name: displayName }} className="h-9 w-9 shrink-0 text-xs" />
+              <svg className="hidden h-4 w-4 text-gray-400 sm:block" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                  fillRule="evenodd"
+                  d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </button>
+
+            {profileOpen && (
+              <div
+                className="absolute right-0 top-full mt-2 w-60 rounded-2xl border border-gray-200 bg-white p-2 shadow-lg"
+                role="menu"
+              >
+                <div className="border-b border-gray-100 px-3 pb-2.5 pt-1.5">
+                  <p className="truncate text-sm font-semibold text-gray-900">{displayName}</p>
+                </div>
+                <Link
+                  href={profileHref}
+                  onClick={() => setProfileOpen(false)}
+                  className="mt-1 block rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-orange-50 hover:text-orange-700"
+                  role="menuitem"
+                >
+                  Update Profile
+                </Link>
+                {logoutError && (
+                  <p className="px-3 py-1.5 text-xs font-medium text-red-600" role="alert">
+                    {logoutError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  disabled={isLoggingOut}
+                  className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  role="menuitem"
+                >
+                  {isLoggingOut ? 'Signing out...' : 'Logout'}
+                </button>
+              </div>
+            )}
           </div>
         </header>
 

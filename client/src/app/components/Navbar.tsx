@@ -125,7 +125,7 @@ export default function Navbar() {
                   alt=""
                   className="h-9 w-9 rounded-full object-cover"
                 />
-                <span className="max-w-28 truncate">{user.name}</span>
+                <span className="max-w-28 truncate">{user.name?.trim() || 'User'}</span>
                 <svg className="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                   <path
                     fillRule="evenodd"
@@ -141,8 +141,7 @@ export default function Navbar() {
                   role="menu"
                 >
                   <div className="border-b border-gray-100 px-3 pb-2.5 pt-1.5">
-                    <p className="truncate text-sm font-semibold text-gray-900">{user.name}</p>
-                    <p className="truncate text-xs text-gray-500">{user.email}</p>
+                    <p className="truncate text-sm font-semibold text-gray-900">{user.name?.trim() || 'User'}</p>
                   </div>
                   <Link
                     href={dashboardHref}
@@ -252,8 +251,7 @@ export default function Navbar() {
                       className="h-9 w-9 rounded-full object-cover"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-gray-900">{user.name}</p>
-                      <p className="truncate text-xs text-gray-500">{user.email}</p>
+                      <p className="truncate text-sm font-semibold text-gray-900">{user.name?.trim() || 'User'}</p>
                     </div>
                   </div>
                   <Link

@@ -22,12 +22,6 @@ interface CategoryRecord {
 const FALLBACK_PACKAGE_IMAGE = '/images/hero-dish.jpg';
 const FALLBACK_CATEGORY_IMAGE = '/images/hero-catering.jpg';
 
-const fallbackCategories: CategoryRecord[] = [
-  { name: 'Wedding Catering', description: 'Elegant wedding menus', image: FALLBACK_CATEGORY_IMAGE },
-  { name: 'Corporate Catering', description: 'Professional event dining', image: '/images/hero-dish.jpg' },
-  { name: 'Birthday Catering', description: 'Fun celebration menus', image: FALLBACK_CATEGORY_IMAGE },
-];
-
 export default function HomeSections() {
   const [packages, setPackages] = useState<PackageRecord[]>([]);
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
@@ -44,12 +38,28 @@ export default function HomeSections() {
           categoryResponse.json().catch(() => null),
         ]);
         if (packageResult?.success) setPackages(packageResult.data.slice(0, 6));
-        if (categoryResult?.success) setCategories(categoryResult.data.slice(0, 6));
+        if (packageResult?.success && categoryResult?.success) {
+          const packageRows = packageResult.data as PackageRecord[];
+          setCategories(
+            (categoryResult.data as CategoryRecord[]).slice(0, 6).map((category) => {
+              if (category.image) return category;
+
+              const matchingPackage = packageRows.find(
+                (item) => item.category.toLowerCase() === category.name.toLowerCase(),
+              );
+
+              return {
+                ...category,
+                image: matchingPackage?.images?.[0] || FALLBACK_CATEGORY_IMAGE,
+              };
+            }),
+          );
+        } else if (categoryResult?.success) {
+          setCategories((categoryResult.data as CategoryRecord[]).slice(0, 6));
+        }
       })
       .finally(() => setLoading(false));
   }, []);
-
-  const visibleCategories = categories.length > 0 ? categories : fallbackCategories;
 
   return (
     <>
@@ -134,22 +144,33 @@ export default function HomeSections() {
             <h2 className="section-heading mt-3">Popular Categories</h2>
           </div>
           <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-            {visibleCategories.map((category) => (
-              <article key={category.name} className="card flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md">
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-orange-50">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={category.image || FALLBACK_CATEGORY_IMAGE}
-                    alt={category.name}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="flex flex-1 flex-col p-3 sm:p-5">
-                  <h3 className="line-clamp-2 text-sm font-bold leading-snug text-gray-900 sm:text-lg">{category.name}</h3>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-600 sm:mt-1.5 sm:text-sm">{category.description}</p>
-                </div>
-              </article>
-            ))}
+            {categories.length === 0 ? (
+              <div className="card col-span-2 p-8 text-center lg:col-span-3">
+                <p className="text-sm font-semibold text-gray-700">No categories available yet</p>
+              </div>
+            ) : (
+              categories.map((category) => (
+                <Link
+                  key={category.name}
+                  href={`/packages?category=${encodeURIComponent(category.name)}`}
+                  className="card group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                  aria-label={`Browse ${category.name} packages`}
+                >
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-orange-50">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={category.image || FALLBACK_CATEGORY_IMAGE}
+                      alt={category.name}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col p-3 sm:p-5">
+                    <h3 className="line-clamp-2 text-sm font-bold leading-snug text-gray-900 sm:text-lg">{category.name}</h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-600 sm:mt-1.5 sm:text-sm">{category.description}</p>
+                  </div>
+                </Link>
+              ))
+            )}
           </div>
         </div>
       </section>

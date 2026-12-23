@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 
 interface CateringPackage {
   _id: string;
@@ -25,12 +26,14 @@ const PAGE_SIZE = 6;
 const FALLBACK_PACKAGE_IMAGE = '/images/hero-dish.jpg';
 
 export default function PackagesPage() {
+  const searchParams = useSearchParams();
+  const initialCategory = searchParams.get('category')?.trim() || '';
   const [packages, setPackages] = useState<CateringPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(initialCategory);
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [sort, setSort] = useState<SortOption>('default');
@@ -67,6 +70,12 @@ export default function PackagesPage() {
 
     fetchPackages();
   }, []);
+
+  useEffect(() => {
+    const selectedCategory = searchParams.get('category')?.trim() || '';
+    setCategory(selectedCategory);
+    setPage(1);
+  }, [searchParams]);
 
   const categories = useMemo(
     () => Array.from(new Set(packages.map((item) => item.category))).sort(),

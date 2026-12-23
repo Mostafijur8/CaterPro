@@ -12,7 +12,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <span id="top" />
-      <Navbar />
+      {!isDashboard && <Navbar />}
       {children}
       {!isDashboard && <Footer />}
     </>

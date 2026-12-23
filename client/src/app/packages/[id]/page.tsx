@@ -23,6 +23,17 @@ interface CateringPackage {
   };
 }
 
+interface PendingBooking {
+  _id?: string;
+  packageId?: string | { _id?: string };
+  packageSnapshot?: { name?: string };
+}
+
+function getBookingPackageId(booking: PendingBooking): string {
+  if (typeof booking.packageId === 'string') return booking.packageId;
+  return booking.packageId?._id ?? '';
+}
+
 interface PackageResponse {
   success: boolean;
   data: CateringPackage;
@@ -67,7 +78,46 @@ export default function PackageDetailsPage() {
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewError, setReviewError] = useState('');
   const [reviewSuccess, setReviewSuccess] = useState('');
+  const [pendingBooking, setPendingBooking] = useState<PendingBooking | null>(null);
+  const [pendingChecking, setPendingChecking] = useState(false);
   const { data: session } = authClient.useSession();
+  const userId = session?.user?.id;
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+
+    const loadPendingBooking = async () => {
+      setPendingChecking(true);
+      try {
+        const response = await fetch('/api/bookings/my-bookings?status=Pending&limit=100', {
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        const result = await response.json().catch(() => null);
+        if (
+          !cancelled &&
+          response.ok &&
+          result?.success &&
+          Array.isArray(result.data)
+        ) {
+          const matchingBooking = (result.data as PendingBooking[]).find(
+            (booking) => getBookingPackageId(booking) === id,
+          );
+          setPendingBooking(matchingBooking ?? null);
+        }
+      } catch {
+        // If the check fails, server-side enforcement still blocks duplicate bookings.
+      } finally {
+        if (!cancelled) setPendingChecking(false);
+      }
+    };
+
+    void loadPendingBooking();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, id]);
 
   useEffect(() => {
     const fetchPackage = async () => {
@@ -187,11 +237,16 @@ export default function PackageDetailsPage() {
         return;
       }
 
+      if (response.status === 409) {
+        setPendingBooking((current) => current ?? ({} as PendingBooking));
+      }
+
       if (!response.ok || !result?.success) {
         throw new Error(result?.message || 'Could not create booking.');
       }
 
       setBookingSuccess('Booking submitted successfully. Payment will be available after confirmation.');
+      setPendingBooking(result.data as PendingBooking);
       setBookingOpen(false);
       setBooking({
         eventType: '',
@@ -361,9 +416,68 @@ export default function PackageDetailsPage() {
               </p>
             )}
 
-            <button type="button" onClick={() => setBookingOpen(true)} className="btn btn-primary mt-6 w-full">
-              Book This Package
-            </button>
+            {pendingBooking ? (
+              <>
+                <button
+                  type="button"
+                  aria-disabled="true"
+                  title="Booking is locked until the manager confirms your pending booking."
+                  onClick={(event) => event.preventDefault()}
+                  className="btn btn-primary mt-6 w-full cursor-not-allowed opacity-60"
+                >
+                  <svg
+                    className="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m5.6 5.6 12.8 12.8" />
+                  </svg>
+                  Booking Locked
+                </button>
+                <p
+                  role="status"
+                  className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800 sm:text-sm"
+                >
+                  <svg
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m5.6 5.6 12.8 12.8" />
+                  </svg>
+                  <span>
+                    You already have a pending booking for this package waiting for manager
+                    confirmation. You can book this package again once the manager confirms the
+                    current booking. Other packages are still available to book.{' '}
+                    <Link
+                      href="/dashboard/customer/bookings"
+                      className="font-semibold text-amber-900 underline underline-offset-2 transition hover:text-orange-700"
+                    >
+                      View my bookings
+                    </Link>
+                  </span>
+                </p>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setBookingOpen(true)}
+                disabled={pendingChecking}
+                className="btn btn-primary mt-6 w-full"
+              >
+                {pendingChecking ? 'Checking booking status...' : 'Book This Package'}
+              </button>
+            )}
           </div>
         </section>
 

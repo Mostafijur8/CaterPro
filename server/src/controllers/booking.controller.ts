@@ -78,6 +78,21 @@ export const createBooking = asyncHandler(async (req: Request, res: Response) =>
   const user = req.user!;
   const data = validate(createBookingSchema, req.body);
 
+  const existingPendingBooking = await Booking.findOne({
+    customerId: new mongoose.Types.ObjectId(user.id),
+    packageId: new mongoose.Types.ObjectId(data.packageId),
+    bookingStatus: 'Pending',
+  })
+    .select('_id')
+    .lean();
+
+  if (existingPendingBooking) {
+    throw new AppError(
+      409,
+      'You already have a pending booking for this package. Please wait until the manager confirms it before booking this package again.',
+    );
+  }
+
   const cateringPackage = await Package.findOne({
     _id: data.packageId,
     isActive: true,

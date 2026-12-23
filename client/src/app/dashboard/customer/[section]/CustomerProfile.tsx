@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import ImageInput from '@/app/components/ImageInput';
 import { authClient } from '@/app/lib/auth-client';
 
 export default function CustomerProfile() {
@@ -74,9 +75,13 @@ export default function CustomerProfile() {
           <label className="text-sm font-medium text-gray-700 sm:col-span-2">Address
             <input value={address} onChange={(event) => setAddress(event.target.value)} className="mt-1.5 h-11 w-full rounded-lg border border-gray-200 px-3" />
           </label>
-          <label className="text-sm font-medium text-gray-700 sm:col-span-2">Profile image URL
-            <input type="url" value={image} onChange={(event) => setImage(event.target.value)} placeholder="https://example.com/profile.jpg" className="mt-1.5 h-11 w-full rounded-lg border border-gray-200 px-3" />
-          </label>
+          <ImageInput
+            label="Profile image"
+            value={image}
+            onChange={setImage}
+            placeholder="https://example.com/profile.jpg"
+            className="sm:col-span-2"
+          />
         </div>
         <button type="submit" disabled={saving} className="mt-5 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
           {saving ? 'Saving...' : 'Save Profile'}

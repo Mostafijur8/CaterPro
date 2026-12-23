@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import ImageInput from '@/app/components/ImageInput';
 import { authClient } from '@/app/lib/auth-client';
 
 export default function ManagerProfile() {
@@ -72,9 +73,20 @@ export default function ManagerProfile() {
           <label className="text-sm font-medium text-gray-700">Phone<input value={phone} onChange={(event) => setPhone(event.target.value)} className="mt-1.5 h-11 w-full rounded-lg border border-gray-200 px-3" /></label>
           <label className="text-sm font-medium text-gray-700 sm:col-span-2">Address<input value={address} onChange={(event) => setAddress(event.target.value)} className="mt-1.5 h-11 w-full rounded-lg border border-gray-200 px-3" /></label>
           <label className="text-sm font-medium text-gray-700">Business name<input value={businessName} onChange={(event) => setBusinessName(event.target.value)} className="mt-1.5 h-11 w-full rounded-lg border border-gray-200 px-3" /></label>
-          <label className="text-sm font-medium text-gray-700">Business image URL<input type="url" value={businessImage} onChange={(event) => setBusinessImage(event.target.value)} className="mt-1.5 h-11 w-full rounded-lg border border-gray-200 px-3" /></label>
+          <ImageInput
+            label="Business image"
+            value={businessImage}
+            onChange={setBusinessImage}
+            placeholder="https://example.com/business.jpg"
+          />
           <label className="text-sm font-medium text-gray-700 sm:col-span-2">Business description<textarea value={businessDescription} onChange={(event) => setBusinessDescription(event.target.value)} rows={4} maxLength={2000} className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
-          <label className="text-sm font-medium text-gray-700 sm:col-span-2">Profile image URL<input type="url" value={image} onChange={(event) => setImage(event.target.value)} className="mt-1.5 h-11 w-full rounded-lg border border-gray-200 px-3" /></label>
+          <ImageInput
+            label="Profile image"
+            value={image}
+            onChange={setImage}
+            placeholder="https://example.com/profile.jpg"
+            className="sm:col-span-2"
+          />
         </div>
         <button type="submit" disabled={saving} className="mt-5 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Saving...' : 'Save Profile'}</button>
       </form>

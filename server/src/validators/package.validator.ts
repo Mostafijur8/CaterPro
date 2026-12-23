@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { objectIdSchema } from './common.js';
+import {
+  MAX_IMAGE_SOURCE_LENGTH,
+  isValidImageSource,
+  objectIdSchema,
+} from './common.js';
 
 export const PACKAGE_CATEGORIES = ['Wedding', 'Corporate', 'Birthday', 'Outdoor', 'Family'] as const;
 
@@ -31,7 +35,16 @@ const minGuestsSchema = z.coerce
   .max(100_000, 'Minimum guests is too large');
 
 const imagesSchema = z
-  .array(z.string().trim().url('Each image must be a valid URL').max(1000))
+  .array(
+    z
+      .string()
+      .trim()
+      .max(MAX_IMAGE_SOURCE_LENGTH, 'Each image is too large')
+      .refine(
+        isValidImageSource,
+        'Each image must be a valid image URL or uploaded image',
+      ),
+  )
   .max(10, 'A package can have at most 10 images');
 
 const menuItemsSchema = z

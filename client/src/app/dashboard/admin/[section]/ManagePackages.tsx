@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useState } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import ImageInput from '@/app/components/ImageInput';
 import StatusBadge from '@/app/components/dashboard/StatusBadge';
 import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 import { useToast } from '@/app/components/ToastProvider';
@@ -408,6 +409,17 @@ export default function ManagePackages() {
               <label className="text-sm font-medium text-gray-700">Category<select value={editing.category} onChange={(event) => setEditing({ ...editing, category: event.target.value })} className="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3">{CATEGORIES.map((item) => <option key={item}>{item}</option>)}</select></label>
               <label className="text-sm font-medium text-gray-700">Price / person<input type="number" min="1" value={editing.pricePerPerson} onChange={(event) => setEditing({ ...editing, pricePerPerson: Number(event.target.value) })} className="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3" /></label>
               <label className="text-sm font-medium text-gray-700">Minimum guests<input type="number" min="1" value={editing.minGuests} onChange={(event) => setEditing({ ...editing, minGuests: Number(event.target.value) })} className="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3" /></label>
+            </div>
+            <div className="mt-4">
+              <ImageInput
+                label="Package Image"
+                value={editing.images?.[0] ?? ''}
+                onChange={(value) => {
+                  const [, ...rest] = editing.images ?? [];
+                  setEditing({ ...editing, images: value ? [value, ...rest] : rest });
+                }}
+                placeholder="https://example.com/package.jpg"
+              />
             </div>
             <label className="mt-4 block text-sm font-medium text-gray-700">Description<textarea value={editing.description} onChange={(event) => setEditing({ ...editing, description: event.target.value })} rows={4} className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
             <label className="mt-4 block text-sm font-medium text-gray-700">Menu items (one per line)<textarea value={editing.menuItems.join('\n')} onChange={(event) => setEditing({ ...editing, menuItems: event.target.value.split('\n').map((item) => item.trim()).filter(Boolean) })} rows={5} className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>

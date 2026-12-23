@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useState } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import ImageInput from '@/app/components/ImageInput';
 import StatusBadge from '@/app/components/dashboard/StatusBadge';
 import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 
@@ -239,7 +240,12 @@ export default function ManageCategories() {
             <div className="mt-5 space-y-4">
               <label className="block text-sm font-medium text-gray-700">Name<input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required minLength={2} maxLength={60} className="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3" /></label>
               <label className="block text-sm font-medium text-gray-700">Description<textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} maxLength={500} rows={4} className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
-              <label className="block text-sm font-medium text-gray-700">Image URL<input type="url" value={form.image} onChange={(event) => setForm({ ...form, image: event.target.value })} placeholder="https://example.com/image.jpg" className="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3" /></label>
+              <ImageInput
+                label="Category Image"
+                value={form.image}
+                onChange={(value) => setForm({ ...form, image: value })}
+                placeholder="https://example.com/category.jpg"
+              />
               <label className="flex items-center gap-2 text-sm font-medium text-gray-700"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} /> Active / visible</label>
             </div>
             <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setFormOpen(false)} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-600">Cancel</button><button type="submit" disabled={busyId !== '' && busyId !== 'new'} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{editing ? 'Save changes' : 'Create category'}</button></div>

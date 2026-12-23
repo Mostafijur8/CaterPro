@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
+import ImageInput from '@/app/components/ImageInput';
 import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
 
 interface ManagedPackage {
@@ -93,7 +94,7 @@ function getFormError(form: PackageFormState) {
     try {
       new URL(form.imageUrl.trim());
     } catch {
-      return 'Enter a valid image URL.';
+      return 'Enter a valid image URL or choose a local image.';
     }
   }
 
@@ -643,28 +644,13 @@ export default function ManagePackages() {
                   </select>
                 </label>
 
-                <label className="block text-sm font-medium text-gray-700">
-                  Package Image URL
-                  <input
-                    type="url"
-                    value={form.imageUrl}
-                    onChange={(event) => updateForm('imageUrl', event.target.value)}
-                    placeholder="https://example.com/package.jpg"
-                    className={inputClassName}
-                  />
-                </label>
+                <ImageInput
+                  label="Package Image"
+                  value={form.imageUrl}
+                  onChange={(value) => updateForm('imageUrl', value)}
+                  placeholder="https://example.com/package.jpg"
+                />
               </div>
-
-              {form.imageUrl.trim() && (
-                <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={form.imageUrl.trim()}
-                    alt="Package preview"
-                    className="h-40 w-full object-cover"
-                  />
-                </div>
-              )}
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm font-medium text-gray-700">

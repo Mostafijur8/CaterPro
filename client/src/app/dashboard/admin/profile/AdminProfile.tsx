@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import ImageInput from '@/app/components/ImageInput';
 import { authClient } from '@/app/lib/auth-client';
 
 export default function AdminProfile() {
@@ -103,16 +104,13 @@ export default function AdminProfile() {
               className="mt-1.5 h-11 w-full rounded-lg border border-gray-200 px-3"
             />
           </label>
-          <label className="text-sm font-medium text-gray-700 sm:col-span-2">
-            Profile image URL
-            <input
-              type="url"
-              value={image}
-              onChange={(event) => setImage(event.target.value)}
-              placeholder="https://example.com/profile.jpg"
-              className="mt-1.5 h-11 w-full rounded-lg border border-gray-200 px-3"
-            />
-          </label>
+          <ImageInput
+            label="Profile image"
+            value={image}
+            onChange={setImage}
+            placeholder="https://example.com/profile.jpg"
+            className="sm:col-span-2"
+          />
         </div>
         <button
           type="submit"

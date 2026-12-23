@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_IMAGE_SOURCE_LENGTH, isValidImageSource } from './common.js';
 
 const nameSchema = z
   .string()
@@ -12,14 +13,13 @@ const descriptionSchema = z
   .max(500, 'Description must be 500 characters or fewer');
 
 const imageSchema = z
-  .union([
-    z.literal(''),
-    z
-      .string()
-      .trim()
-      .url('Image must be a valid URL')
-      .max(1000, 'Image URL must be 1000 characters or fewer'),
-  ])
+  .string()
+  .trim()
+  .max(MAX_IMAGE_SOURCE_LENGTH, 'Image is too large')
+  .refine(
+    (value) => value === '' || isValidImageSource(value),
+    'Image must be a valid URL or uploaded image',
+  )
   .optional();
 
 export const createCategorySchema = z.object({

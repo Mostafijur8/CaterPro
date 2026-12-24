@@ -72,6 +72,9 @@ app.use(
   }),
 );
 
+// SSLCommerz redirects and IPN posts use application/x-www-form-urlencoded.
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+
 app.use(async (_req, _res, next) => {
   try {
     await ensureDatabaseConnected();

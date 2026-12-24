@@ -46,7 +46,10 @@ MONGODB_URI=MongoDB connection string
 BETTER_AUTH_SECRET=shared Better Auth secret
 BETTER_AUTH_URL=https://caterpro-rclient.vercel.app
 CLIENT_URL=https://caterpro-rclient.vercel.app
-PAYMENT_GATEWAY_SECRET=payment gateway secret
+SERVER_URL=https://caterpro-server-five.vercel.app
+SSLCOMMERZ_STORE_ID=your SSLCommerz store ID
+SSLCOMMERZ_STORE_PASSWORD=your SSLCommerz store password
+SSLCOMMERZ_IS_LIVE=false
 GEMINI_API_KEY=Gemini API key for the AI catering assistant
 GEMINI_MODEL=gemini-3.5-flash-lite
 ```
@@ -987,12 +990,16 @@ Payment Model:
 - bookingId
 - customerId
 - managerId
-- amount
 - transactionId
+- amount
+- currency
 - paymentMethod
-- paymentStatus
+- status (Pending | Paid | Failed | Refunded)
 - gatewayResponse
+- paidAt
 - createdAt
+
+> Existing clients read `paymentStatus`; API responses include it as an alias of `status`.
 
 Payment Status:
 
@@ -1006,9 +1013,14 @@ Refunded
 ## Step 9.2: Payment APIs
 
 ```text
-POST /api/payments/initiate
+POST /api/payments/initiate  (alias: /api/payments/create)
 POST /api/payments/verify
+POST /api/payments/sslcommerz/success
+POST /api/payments/sslcommerz/fail
+POST /api/payments/sslcommerz/cancel
+POST /api/payments/sslcommerz/ipn  (alias: /api/payments/webhook)
 GET  /api/payments/history
+GET  /api/payments
 GET  /api/payments/:id
 ```
 

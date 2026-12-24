@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import User from '../models/user.model.js';
 import Package from '../models/package.model.js';
-import Booking, { BOOKING_STATUSES } from '../models/booking.model.js';
+import Booking, { BOOKING_STATUSES, isAwaitingPayment } from '../models/booking.model.js';
 import Payment from '../models/payment.model.js';
 import Review from '../models/review.model.js';
 import ContactMessage from '../models/contactMessage.model.js';
@@ -92,8 +92,8 @@ export const getUserById = asyncHandler(async (req: Request, res: Response) => {
       {
         $match:
           role === 'MANAGER'
-            ? { managerId: userId, paymentStatus: 'Paid' }
-            : { customerId: userId, paymentStatus: 'Paid' },
+            ? { managerId: userId, status: 'Paid' }
+            : { customerId: userId, status: 'Paid' },
       },
       { $group: { _id: null, totalPaid: { $sum: '$amount' }, paymentCount: { $sum: 1 } } },
     ]),
@@ -355,7 +355,7 @@ export const getDashboardStats = asyncHandler(async (_req: Request, res: Respons
     Package.countDocuments({ isActive: true }),
     Booking.aggregate([{ $group: { _id: '$bookingStatus', count: { $sum: 1 } } }]),
     Payment.aggregate([
-      { $match: { paymentStatus: 'Paid' } },
+      { $match: { status: 'Paid' } },
       {
         $group: {
           _id: null,
@@ -365,7 +365,7 @@ export const getDashboardStats = asyncHandler(async (_req: Request, res: Respons
       },
     ]),
     Payment.aggregate([
-      { $match: { paymentStatus: 'Pending' } },
+      { $match: { status: 'Pending' } },
       {
         $group: {
           _id: null,
@@ -447,7 +447,7 @@ export const getDashboardStats = asyncHandler(async (_req: Request, res: Respons
 export const getRevenue = asyncHandler(async (_req: Request, res: Response) => {
   const [totals, monthly, byMethod] = await Promise.all([
     Payment.aggregate([
-      { $match: { paymentStatus: 'Paid' } },
+      { $match: { status: 'Paid' } },
       {
         $group: {
           _id: null,
@@ -457,7 +457,7 @@ export const getRevenue = asyncHandler(async (_req: Request, res: Response) => {
       },
     ]),
     Payment.aggregate([
-      { $match: { paymentStatus: 'Paid' } },
+      { $match: { status: 'Paid' } },
       {
         $group: {
           _id: {
@@ -473,7 +473,7 @@ export const getRevenue = asyncHandler(async (_req: Request, res: Response) => {
       { $sort: { _id: 1 } },
     ]),
     Payment.aggregate([
-      { $match: { paymentStatus: 'Paid' } },
+      { $match: { status: 'Paid' } },
       {
         $group: {
           _id: '$paymentMethod',
@@ -516,5 +516,12 @@ export const getRecentBookings = asyncHandler(async (req: Request, res: Response
     .populate('packageId', 'name category pricePerPerson images')
     .lean();
 
-  return sendSuccess(res, bookings, { extra: { limit } });
+  return sendSuccess(
+    res,
+    bookings.map((booking) => ({
+      ...booking,
+      awaitingPayment: isAwaitingPayment(booking),
+    })),
+    { extra: { limit } },
+  );
 });

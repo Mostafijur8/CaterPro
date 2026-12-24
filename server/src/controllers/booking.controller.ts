@@ -1,6 +1,10 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
-import Booking, { type BookingStatus } from '../models/booking.model.js';
+import Booking, {
+  BOOKING_STATUSES,
+  isAwaitingPayment,
+  type BookingStatus,
+} from '../models/booking.model.js';
 import Package from '../models/package.model.js';
 import Payment from '../models/payment.model.js';
 import User from '../models/user.model.js';
@@ -15,6 +19,7 @@ import {
   sendSuccess,
   validate,
 } from '../utils/http.js';
+import { calculateBookingTotal } from '../utils/pricing.js';
 import { normalizeRole } from '../utils/roles.js';
 import {
   createBookingSchema,
@@ -22,7 +27,6 @@ import {
   updateBookingStatusSchema,
   reviewBookingSchema,
 } from '../validators/booking.validator.js';
-import { BOOKING_STATUSES } from '../models/booking.model.js';
 
 const BOOKING_POPULATE = [
   {
@@ -47,6 +51,46 @@ function refId(value: unknown): string {
   }
 
   return String(value);
+}
+
+function serializeBooking<T extends Record<string, unknown>>(booking: T) {
+  return {
+    ...booking,
+    awaitingPayment: isAwaitingPayment(
+      booking as { bookingStatus?: string | null; paymentStatus?: string | null },
+    ),
+  };
+}
+
+function applyAwaitingPaymentFilter(filter: Record<string, unknown>, value: unknown) {
+  const raw = (getQueryString(value) ?? '').trim().toLowerCase();
+  if (!raw) return;
+
+  const awaiting = ['true', '1', 'yes'].includes(raw)
+    ? true
+    : ['false', '0', 'no'].includes(raw)
+      ? false
+      : undefined;
+
+  if (awaiting === undefined) {
+    throw new AppError(400, 'awaitingPayment must be true or false');
+  }
+
+  const existingAnd = Array.isArray(filter.$and) ? (filter.$and as unknown[]) : [];
+
+  filter.$and = [
+    ...existingAnd,
+    ...(awaiting
+      ? [{ bookingStatus: 'Completed' }, { paymentStatus: { $nin: ['Paid', 'Refunded'] } }]
+      : [
+          {
+            $or: [
+              { bookingStatus: { $ne: 'Completed' } },
+              { paymentStatus: { $in: ['Paid', 'Refunded'] } },
+            ],
+          },
+        ]),
+  ];
 }
 
 function canManageBooking(booking: { managerId: unknown }, user: { id: string; role: string }) {
@@ -109,7 +153,7 @@ export const createBooking = asyncHandler(async (req: Request, res: Response) =>
     );
   }
 
-  const totalAmount = cateringPackage.pricePerPerson * data.guestCount;
+  const totalAmount = calculateBookingTotal(cateringPackage.pricePerPerson, data.guestCount);
 
   const booking = await Booking.create({
     customerId: new mongoose.Types.ObjectId(user.id),
@@ -156,6 +200,7 @@ export const getMyBookings = asyncHandler(async (req: Request, res: Response) =>
   };
 
   if (status) filter.bookingStatus = status;
+  applyAwaitingPaymentFilter(filter, req.query.awaitingPayment);
 
   const [bookings, total] = await Promise.all([
     Booking.find(filter)
@@ -167,9 +212,13 @@ export const getMyBookings = asyncHandler(async (req: Request, res: Response) =>
     Booking.countDocuments(filter),
   ]);
 
-  return sendSuccess(res, bookings, {
-    pagination: buildPagination(page, limit, total),
-  });
+  return sendSuccess(
+    res,
+    bookings.map((booking) => serializeBooking(booking as unknown as Record<string, unknown>)),
+    {
+      pagination: buildPagination(page, limit, total),
+    },
+  );
 });
 
 export const getManagerBookings = asyncHandler(async (req: Request, res: Response) => {
@@ -201,6 +250,7 @@ export const getManagerBookings = asyncHandler(async (req: Request, res: Respons
 
   if (status) filter.bookingStatus = status;
   if (paymentStatus) filter.paymentStatus = paymentStatus;
+  applyAwaitingPaymentFilter(filter, req.query.awaitingPayment);
 
   if (eventDate) {
     const start = new Date(`${eventDate}T00:00:00.000Z`);
@@ -230,9 +280,13 @@ export const getManagerBookings = asyncHandler(async (req: Request, res: Respons
     Booking.countDocuments(filter),
   ]);
 
-  return sendSuccess(res, bookings, {
-    pagination: buildPagination(page, limit, total),
-  });
+  return sendSuccess(
+    res,
+    bookings.map((booking) => serializeBooking(booking as unknown as Record<string, unknown>)),
+    {
+      pagination: buildPagination(page, limit, total),
+    },
+  );
 });
 
 export const getBookingById = asyncHandler(async (req: Request, res: Response) => {
@@ -303,7 +357,7 @@ export const updateBooking = asyncHandler(async (req: Request, res: Response) =>
 
   if (data.guestCount !== undefined) {
     booking.guestCount = data.guestCount;
-    booking.totalAmount = booking.pricePerPerson * data.guestCount;
+    booking.totalAmount = calculateBookingTotal(booking.pricePerPerson, data.guestCount);
   }
 
   await booking.save();
@@ -484,7 +538,7 @@ export const deleteBooking = asyncHandler(async (req: Request, res: Response) =>
   await Promise.all([
     Payment.deleteMany({
       bookingId: booking._id,
-      paymentStatus: { $ne: 'Paid' },
+      status: { $ne: 'Paid' },
     }),
     booking.deleteOne(),
   ]);

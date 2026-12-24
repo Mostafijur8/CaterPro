@@ -18,6 +18,21 @@ export const BOOKING_PAYMENT_STATUSES: BookingPaymentStatus[] = [
   'Refunded',
 ];
 
+/**
+ * A booking is "Awaiting Payment" once the service is completed but no
+ * successful payment exists for it yet.
+ */
+export function isAwaitingPayment(booking: {
+  bookingStatus?: string | null;
+  paymentStatus?: string | null;
+}): boolean {
+  return (
+    booking.bookingStatus === 'Completed' &&
+    booking.paymentStatus !== 'Paid' &&
+    booking.paymentStatus !== 'Refunded'
+  );
+}
+
 export interface IPackageSnapshot {
   name: string;
   description: string;
@@ -41,6 +56,7 @@ export interface IBooking extends Document {
   totalAmount: number;
   bookingStatus: BookingStatus;
   paymentStatus: BookingPaymentStatus;
+  awaitingPayment: boolean;
   isSuspicious: boolean;
   adminNotes: string;
   createdAt: Date;
@@ -135,8 +151,17 @@ const bookingSchema = new Schema<IBooking>(
   },
 );
 
+// Computed flag for "Awaiting Payment": Completed booking with no paid payment.
+bookingSchema.virtual('awaitingPayment').get(function (this: IBooking) {
+  return isAwaitingPayment(this);
+});
+
+bookingSchema.set('toJSON', { virtuals: true });
+bookingSchema.set('toObject', { virtuals: true });
+
 bookingSchema.index({ createdAt: -1 });
 bookingSchema.index({ managerId: 1, bookingStatus: 1 });
+bookingSchema.index({ bookingStatus: 1, paymentStatus: 1 });
 
 const Booking: Model<IBooking> =
   mongoose.models.Booking || mongoose.model<IBooking>('Booking', bookingSchema);

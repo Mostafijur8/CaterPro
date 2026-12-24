@@ -68,10 +68,14 @@ MONGODB_URI=your_mongodb_connection_string
 BETTER_AUTH_SECRET=same_secret_as_client_app
 BETTER_AUTH_URL=http://localhost:3000
 CLIENT_URL=http://localhost:3000
-PAYMENT_GATEWAY_SECRET=random_long_secret
-# sandbox (default, simulator for testing) | live (custom gateway integration)
-PAYMENT_GATEWAY_MODE=sandbox
+SERVER_URL=http://localhost:5000
+SSLCOMMERZ_STORE_ID=your_sslcommerz_store_id
+SSLCOMMERZ_STORE_PASSWORD=your_sslcommerz_store_password
+# false = SSLCommerz sandbox, true = live credentials
+SSLCOMMERZ_IS_LIVE=false
 ```
+
+SSLCommerz credentials are read only on the server and are never returned to the frontend or stored in payment documents.
 
 ---
 
@@ -190,13 +194,17 @@ Validation / business rules:
 ### GET `/api/bookings/my-bookings` (Auth)
 
 Own bookings, newest first.
-Query: `status`, `page`, `limit`.
+Query: `status`, `awaitingPayment` (`true | false`), `page`, `limit`.
+
+Every booking response includes a computed `awaitingPayment` boolean
+(`bookingStatus === "Completed"` and no paid/refunded payment yet). Use
+`?awaitingPayment=true` to list completed unpaid bookings only.
 
 ### GET `/api/bookings` & GET `/api/bookings/manager` (Auth: `MANAGER`, `ADMIN`)
 
 - Manager: bookings assigned to them.
 - Admin: all bookings (optional `?managerId=<id>`).
-- Query: `status`, `page`, `limit`.
+- Query: `status`, `paymentStatus`, `awaitingPayment`, `page`, `limit`.
 
 ### GET `/api/bookings/:id` (Auth: owner customer, assigned manager, or admin)
 
@@ -245,20 +253,37 @@ Allowed transitions:
 
 Base path: `/api/payments`
 
+Payment gateway: **SSLCommerz** (sandbox or live based on `SSLCOMMERZ_IS_LIVE`).
+
 Business rules:
-- Payment allowed only when booking is owned by customer and `bookingStatus === "Completed"`.
-- Amount always comes from the booking total on the server.
-- Only one successful (`Paid`) payment per booking (enforced in controller + unique partial DB index).
-- Same pending payment is returned on repeated create (no duplicate pending payments).
+- Payment allowed only when booking is owned by customer and `bookingStatus === "Completed"` (pay after service completion).
+- Amount is always calculated on the server from the database package: `package.pricePerPerson × booking.guestCount`. Frontend prices/amounts are ignored.
+- Every payment gets a unique `transactionId`, enforced by a unique index.
+- Only one successful (`Paid`) payment per booking (controller guard + partial unique index). Only one `Pending` checkout per booking.
+- Gateway callbacks/IPN are never trusted on their own: payment becomes `Paid` only after server-side validation through the SSLCommerz Validation API, with transaction ID, amount, and currency checks.
+- Canonical payment field is `status` (`Pending | Paid | Failed | Refunded`). Responses also include backward-compatible `paymentStatus` with the same value.
+- `gatewayResponse` stores a credential-redacted copy of gateway responses; credentials/session secrets are never stored or returned.
+- Refunds are represented by the `Refunded` status; failed payments can be retried with a new payment attempt.
+
+### Payment model fields
+
+`bookingId`, `customerId`, `managerId`, `transactionId`, `amount`, `currency`, `status`, `gatewayResponse`, `paidAt` (plus `paymentMethod`, `gatewayTransactionId`, timestamps).
 
 ### POST `/api/payments/create` (Auth: booking owner)
+
+Alias: `POST /api/payments/initiate`
 
 ```json
 {
   "bookingId": "6b2a...",
-  "paymentMethod": "bKash"
+  "paymentMethod": "SSLCommerz"
 }
 ```
+
+- Only after the booking is `Completed`; otherwise `400`.
+- Customer must own the booking (`403` otherwise).
+- Existing paid/refunded booking returns `409`.
+- Reuses the existing `Pending` payment/checkout session for the booking if present.
 
 Response `201` (or `200` when an existing pending payment is returned):
 
@@ -270,64 +295,50 @@ Response `201` (or `200` when an existing pending payment is returned):
     "payment": {
       "_id": "...",
       "bookingId": "...",
+      "customerId": "...",
+      "managerId": "...",
+      "transactionId": "PAY-...",
       "amount": 10000,
       "currency": "BDT",
-      "transactionId": "PAY-...",
-      "paymentMethod": "bKash",
-      "paymentStatus": "Pending"
+      "status": "Pending",
+      "paymentStatus": "Pending",
+      "paymentMethod": "SSLCommerz"
     },
     "gateway": {
+      "provider": "SSLCommerz",
       "mode": "sandbox",
-      "payload": "<base64url signed payload>",
-      "signature": "<hmac-sha256 hex>",
-      "instructions": "Sandbox gateway simulator: ..."
+      "gatewayPageURL": "https://sandbox.sslcommerz.com/gwprocess/v4/..."
     }
   }
 }
 ```
 
-> Sandbox mode returns a signed payload so the full payment flow can be tested without real gateway credentials. In production set `PAYMENT_GATEWAY_MODE=live` and integrate the real gateway initialization/verification. Gateway signatures always use `PAYMENT_GATEWAY_SECRET`.
+Redirect the customer's browser to `gateway.gatewayPageURL` to complete payment on the SSLCommerz hosted checkout.
+
+### SSLCommerz callbacks (Public, `application/x-www-form-urlencoded`)
+
+Configured automatically from server URLs:
+- `POST /api/payments/sslcommerz/success` → verifies server-side, then `303` redirects to the client booking page with `?payment=success|pending|failed&transactionId=...`
+- `POST /api/payments/sslcommerz/fail` → verifies/updates failure state, redirects with `?payment=failed` (or `success` if verification shows paid)
+- `POST /api/payments/sslcommerz/cancel` → verifies/updates failure state, redirects with `?payment=cancelled`
+- `POST /api/payments/sslcommerz/ipn` (alias `POST /api/payments/webhook`) → returns JSON `200` on processed IPN, `503` when gateway verification is temporarily unavailable so SSLCommerz can retry.
+
+Note: `fail`/`cancel` callbacks only mark a payment `Failed` after server-side transaction status verification.
 
 ### POST `/api/payments/verify` (Auth: payment owner or admin)
 
 ```json
 {
-  "transactionId": "PAY-...",
-  "payload": "<gateway payload>",
-  "signature": "<gateway signature>"
+  "transactionId": "PAY-..."
 }
 ```
 
-Server verifies HMAC signature, payload fields, transaction ID, booking ID, amount, booking completion, and duplicate paid payment.
-On success (`Paid`): payment becomes `Paid`, `paidAt` set, booking `paymentStatus` becomes `Paid`. Idempotent for already paid payment.
-
-### POST `/api/payments/webhook` (Public, HMAC signature required)
-
-Header: `x-payment-signature: <hex hmac-sha256 of raw request body>`
-
-Raw JSON body:
-
-```json
-{
-  "transactionId": "PAY-...",
-  "bookingId": "6b2a...",
-  "amount": 10000,
-  "status": "Paid",
-  "gatewayTransactionId": "GW-...",
-  "issuedAt": "2026-12-22T10:00:00.000Z"
-}
-```
-
-`status` can be `Paid | Failed | Refunded`:
-- `Paid`: Pending → Paid (booking paymentStatus Paid)
-- `Failed`: Pending → Failed (booking paymentStatus Failed)
-- `Refunded`: Paid → Refunded (booking paymentStatus Refunded)
-
-Invalid/missing signature → `401`. Idempotent for repeated same status.
+Server-side verification by transaction ID (SSLCommerz validation/query APIs). No frontend-supplied status or signature is accepted. Returns the payment with updated `status`; `503` if the gateway cannot be reached.
 
 ### GET `/api/payments/history` (Auth)
 
 Current user's payments, newest first. Query: `status`, `page`, `limit`.
+Each item includes `status` and `paymentStatus`.
 
 ### GET `/api/payments` (Auth: `MANAGER`, `ADMIN`)
 
@@ -337,7 +348,7 @@ Current user's payments, newest first. Query: `status`, `page`, `limit`.
 
 ### GET `/api/payments/:id` (Auth: payment customer, assigned manager, or admin)
 
-Others receive `403`.
+Others receive `403`. Returns both `status` and `paymentStatus`.
 
 ---
 

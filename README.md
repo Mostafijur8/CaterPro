@@ -294,6 +294,11 @@ DATABASE_URL=your_mongodb_connection_string
 BETTER_AUTH_SECRET=your_secret
 BETTER_AUTH_URL=http://localhost:5000
 CLIENT_URL=http://localhost:3000
+SERVER_URL=http://localhost:5000
+SSLCOMMERZ_STORE_ID=your_sslcommerz_store_id
+SSLCOMMERZ_STORE_PASSWORD=your_sslcommerz_store_password
+# false = SSLCommerz sandbox, true = live credentials
+SSLCOMMERZ_IS_LIVE=false
 ```
 
 এগুলো শুধু উদাহরণ। Production-এর জন্য আলাদা Environment Variables ব্যবহার করবে।

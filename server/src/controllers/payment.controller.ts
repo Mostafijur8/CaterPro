@@ -56,6 +56,23 @@ const GATEWAY_FAILURE_STATUSES = new Set([
 
 type PaymentDocument = InstanceType<typeof Payment>;
 type CallbackOutcome = 'success' | 'failed' | 'cancelled' | 'pending' | 'refunded';
+type InitiateInput = Parameters<typeof initiateSslcommerzPayment>[0];
+type InitiationResult = Awaited<ReturnType<typeof initiateSslcommerzPayment>>;
+
+// Coalesces concurrent checkout initiations for the same pending payment so a
+// double-click cannot create two SSLCommerz sessions for one transaction ID.
+const inFlightInitiations = new Map<string, Promise<InitiationResult>>();
+
+function initiatePaymentOnce(paymentId: string, input: InitiateInput): Promise<InitiationResult> {
+  const existing = inFlightInitiations.get(paymentId);
+  if (existing) return existing;
+
+  const request = initiateSslcommerzPayment(input).finally(() => {
+    inFlightInitiations.delete(paymentId);
+  });
+  inFlightInitiations.set(paymentId, request);
+  return request;
+}
 
 function refId(value: unknown): string {
   if (value && typeof value === 'object' && '_id' in value) {
@@ -395,6 +412,9 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
     throw new AppError(409, 'This booking has already been paid');
   }
 
+  // Fail before mutating the booking or creating a payment record when SSLCommerz is not configured.
+  const config = getPaymentGatewayConfig();
+
   const [cateringPackage, customer] = await Promise.all([
     Package.findById(booking.packageId)
       .select('name category pricePerPerson')
@@ -420,9 +440,6 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
     booking.totalAmount = amount;
     await booking.save();
   }
-
-  // Fail before creating a payment record when SSLCommerz is not configured.
-  const config = getPaymentGatewayConfig();
 
   let payment: PaymentDocument | null = await Payment.findOne({
     bookingId: booking._id,
@@ -490,7 +507,7 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
   let gatewayPageURL = getStoredGatewayPageUrl(payment);
 
   if (!gatewayPageURL) {
-    const initiation = await initiateSslcommerzPayment({
+    const initiation = await initiatePaymentOnce(String(payment._id), {
       transactionId: payment.transactionId,
       amount: payment.amount,
       currency: payment.currency || 'BDT',

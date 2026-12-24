@@ -140,8 +140,8 @@ export default function ManageTransactions() {
         <p className="text-sm font-medium text-orange-100">Admin Dashboard</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Transaction Monitoring</h2>
         <p className="mt-2 text-sm text-orange-50">
-          Monitor SSLCommerz payment activity, failed attempts, and completed bookings awaiting
-          payment.
+          Monitor SSLCommerz payment activity, failed attempts, and unpaid confirmed or
+          completed bookings.
         </p>
       </section>
 
@@ -199,14 +199,14 @@ export default function ManageTransactions() {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-amber-900 sm:text-base">
-                Completed bookings awaiting payment
+                Unpaid bookings
               </h3>
               <p className="mt-0.5 text-xs text-amber-800/80">
-                These completed bookings do not have a verified paid transaction yet.
+                These confirmed or completed bookings do not have a verified paid transaction yet.
               </p>
             </div>
             <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
-              {awaitingBookings.length} awaiting
+              {awaitingBookings.length} unpaid
             </span>
           </div>
 
@@ -224,7 +224,7 @@ export default function ManageTransactions() {
                     <p className="min-w-0 break-words font-semibold text-gray-900">
                       {booking.packageSnapshot?.name || booking.eventType || 'Catering booking'}
                     </p>
-                    <StatusBadge status="Awaiting Payment" className="shrink-0" />
+                    <StatusBadge status={booking.paymentStatus || 'Pending'} className="shrink-0" />
                   </div>
                   <p className="mt-1 break-words text-xs text-gray-500">
                     {customer?.name || 'Unknown customer'}
@@ -249,7 +249,7 @@ export default function ManageTransactions() {
           </div>
           {awaitingBookings.length > 9 && (
             <p className="mt-3 text-xs text-amber-800">
-              Showing 9 of {awaitingBookings.length} bookings awaiting payment.
+              Showing 9 of {awaitingBookings.length} unpaid bookings.
             </p>
           )}
         </section>

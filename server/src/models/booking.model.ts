@@ -18,16 +18,23 @@ export const BOOKING_PAYMENT_STATUSES: BookingPaymentStatus[] = [
   'Refunded',
 ];
 
+export const PAYABLE_BOOKING_STATUSES: BookingStatus[] = ['Confirmed', 'Completed'];
+
+export function isPayableBookingStatus(status?: string | null): boolean {
+  return status === 'Confirmed' || status === 'Completed';
+}
+
 /**
- * A booking is "Awaiting Payment" once the service is completed but no
- * successful payment exists for it yet.
+ * A booking is "Awaiting Payment" once it is confirmed (or completed) but no
+ * successful/refunded payment exists for it yet. Pending, rejected and
+ * cancelled bookings cannot be paid.
  */
 export function isAwaitingPayment(booking: {
   bookingStatus?: string | null;
   paymentStatus?: string | null;
 }): boolean {
   return (
-    booking.bookingStatus === 'Completed' &&
+    isPayableBookingStatus(booking.bookingStatus) &&
     booking.paymentStatus !== 'Paid' &&
     booking.paymentStatus !== 'Refunded'
   );
@@ -151,7 +158,7 @@ const bookingSchema = new Schema<IBooking>(
   },
 );
 
-// Computed flag for "Awaiting Payment": Completed booking with no paid payment.
+// Computed flag for "Awaiting Payment": confirmed/completed booking with no settled payment.
 bookingSchema.virtual('awaitingPayment').get(function (this: IBooking) {
   return isAwaitingPayment(this);
 });

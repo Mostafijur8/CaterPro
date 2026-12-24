@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import Booking, {
   BOOKING_STATUSES,
+  PAYABLE_BOOKING_STATUSES,
   isAwaitingPayment,
   type BookingStatus,
 } from '../models/booking.model.js';
@@ -81,11 +82,14 @@ function applyAwaitingPaymentFilter(filter: Record<string, unknown>, value: unkn
   filter.$and = [
     ...existingAnd,
     ...(awaiting
-      ? [{ bookingStatus: 'Completed' }, { paymentStatus: { $nin: ['Paid', 'Refunded'] } }]
+      ? [
+          { bookingStatus: { $in: PAYABLE_BOOKING_STATUSES } },
+          { paymentStatus: { $nin: ['Paid', 'Refunded'] } },
+        ]
       : [
           {
             $or: [
-              { bookingStatus: { $ne: 'Completed' } },
+              { bookingStatus: { $nin: PAYABLE_BOOKING_STATUSES } },
               { paymentStatus: { $in: ['Paid', 'Refunded'] } },
             ],
           },

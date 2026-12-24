@@ -73,7 +73,7 @@ export default function ManagerOverview() {
         { label: 'Booking Requests', value: String(stats.requests), icon: 'calendar', className: 'bg-amber-50 text-amber-600' },
         { label: 'Confirmed Bookings', value: String(stats.confirmed), icon: 'checkCircle', className: 'bg-blue-50 text-blue-600' },
         { label: 'Completed Events', value: String(stats.completed), icon: 'flag', className: 'bg-emerald-50 text-emerald-600' },
-        { label: 'Awaiting Payment', value: String(stats.awaitingPayment), icon: 'clock', className: 'bg-rose-50 text-rose-600' },
+        { label: 'Unpaid Bookings', value: String(stats.awaitingPayment), icon: 'clock', className: 'bg-rose-50 text-rose-600' },
         { label: 'Received Revenue', value: `৳${stats.revenue.toLocaleString('en-BD')}`, icon: 'wallet', className: 'bg-orange-50 text-orange-600' },
       ]
     : [];

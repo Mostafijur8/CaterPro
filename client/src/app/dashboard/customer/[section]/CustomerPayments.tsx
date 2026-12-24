@@ -226,7 +226,7 @@ export default function CustomerPayments() {
             <DashboardIcon name="wallet" className="mx-auto h-8 w-8 text-gray-300" />
             <p className="mt-3 font-semibold text-gray-700">No payment records found</p>
             <p className="mt-1 text-sm text-gray-500">
-              Completed bookings can be paid from your bookings page.
+              Confirmed or completed bookings can be paid from your bookings page.
             </p>
             <Link
               href="/dashboard/customer/bookings"

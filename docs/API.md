@@ -22,7 +22,7 @@ Existing frontend roles are used: `CUSTOMER`, `MANAGER`, `ADMIN`.
 | Role | Capabilities |
 | --- | --- |
 | Public | Browse active packages, package details, package reviews, submit contact message |
-| `CUSTOMER` | Create/manage own bookings, pay for own completed bookings, verify own payments, manage own reviews, view own bookings/payments |
+| `CUSTOMER` | Create/manage own bookings, pay for own confirmed/completed bookings, verify own payments, manage own reviews, view own bookings/payments |
 | `MANAGER` | Everything customer can do + create/update/delete own packages + accept/reject/complete own bookings + view own booking/payment overview |
 | `ADMIN` | Full access: all packages, bookings, payments, reviews, contact messages, users, dashboard stats/revenue/recent bookings |
 
@@ -197,8 +197,9 @@ Own bookings, newest first.
 Query: `status`, `awaitingPayment` (`true | false`), `page`, `limit`.
 
 Every booking response includes a computed `awaitingPayment` boolean
-(`bookingStatus === "Completed"` and no paid/refunded payment yet). Use
-`?awaitingPayment=true` to list completed unpaid bookings only.
+(`bookingStatus` is `"Confirmed"` or `"Completed"` and no paid/refunded payment
+exists yet). Use `?awaitingPayment=true` to list confirmed/completed unpaid
+bookings only.
 
 ### GET `/api/bookings` & GET `/api/bookings/manager` (Auth: `MANAGER`, `ADMIN`)
 
@@ -256,7 +257,7 @@ Base path: `/api/payments`
 Payment gateway: **SSLCommerz** (sandbox or live based on `SSLCOMMERZ_IS_LIVE`).
 
 Business rules:
-- Payment allowed only when booking is owned by customer and `bookingStatus === "Completed"` (pay after service completion).
+- Payment allowed only when booking is owned by customer and `bookingStatus` is `"Confirmed"` or `"Completed"` (pay after confirmation).
 - Amount is always calculated on the server from the database package: `package.pricePerPerson × booking.guestCount`. Frontend prices/amounts are ignored.
 - Every payment gets a unique `transactionId`, enforced by a unique index.
 - Only one successful (`Paid`) payment per booking (controller guard + partial unique index). Only one `Pending` checkout per booking.
@@ -280,7 +281,7 @@ Alias: `POST /api/payments/initiate`
 }
 ```
 
-- Only after the booking is `Completed`; otherwise `400`.
+- Only for `Confirmed` or `Completed` bookings; otherwise `400`.
 - Customer must own the booking (`403` otherwise).
 - Existing paid/refunded booking returns `409`.
 - Reuses the existing `Pending` payment/checkout session for the booking if present.
@@ -313,7 +314,7 @@ Response `201` (or `200` when an existing pending payment is returned):
 }
 ```
 
-Redirect the customer's browser to `gateway.gatewayPageURL` to complete payment on the SSLCommerz hosted checkout.
+Redirect the customer's browser to `gateway.gatewayPageURL` to complete payment on the SSLCommerz hosted checkout, which lists the payment methods enabled for the store (bKash, Nagad, cards, bank, etc.).
 
 ### SSLCommerz callbacks (Public, `application/x-www-form-urlencoded`)
 
@@ -337,7 +338,7 @@ Server-side verification by transaction ID (SSLCommerz validation/query APIs). N
 
 ### GET `/api/payments/history` (Auth)
 
-Current user's payments, newest first. Query: `status`, `page`, `limit`.
+Current user's payments, newest first. Query: `status`, `bookingId`, `page`, `limit`.
 Each item includes `status` and `paymentStatus`.
 
 ### GET `/api/payments` (Auth: `MANAGER`, `ADMIN`)

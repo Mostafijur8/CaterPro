@@ -54,7 +54,6 @@ async function fetchBookingsByStatus(statusFilter: string): Promise<BookingRecor
   const params = new URLSearchParams({ limit: '100' });
 
   if (statusFilter === 'awaiting') {
-    params.set('status', 'Completed');
     params.set('awaitingPayment', 'true');
   } else if (statusFilter) {
     params.set('status', statusFilter);
@@ -71,15 +70,6 @@ function getPerPersonPrice(booking: BookingRecord) {
 }
 
 function BookingPaymentStatus({ booking }: { booking: BookingRecord }) {
-  if (isBookingAwaitingPayment(booking)) {
-    return (
-      <div className="flex flex-col items-start gap-1">
-        <StatusBadge status="Awaiting Payment" />
-        <span className="text-[11px] text-gray-500">Payment: {booking.paymentStatus}</span>
-      </div>
-    );
-  }
-
   return <StatusBadge status={booking.paymentStatus} />;
 }
 
@@ -158,7 +148,8 @@ export default function MyBookings() {
         <p className="text-sm font-medium text-orange-100">Customer Dashboard</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">My Bookings</h2>
         <p className="mt-2 text-sm text-orange-50">
-          Track your catering requests, event details, and pay completed bookings securely online.
+          Track your catering requests, event details, and pay confirmed bookings securely
+          online via SSLCommerz (bKash, Nagad, cards &amp; more).
         </p>
       </section>
 
@@ -190,7 +181,7 @@ export default function MyBookings() {
               className="h-9 min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2 text-[13px] outline-none focus:border-orange-400 sm:h-10 sm:flex-none sm:px-3 sm:text-sm"
             >
               <option value="">All statuses</option>
-              <option value="awaiting">Awaiting payment</option>
+              <option value="awaiting">Unpaid</option>
               <option value="Pending">Pending</option>
               <option value="Confirmed">Confirmed</option>
               <option value="Completed">Completed</option>
@@ -220,7 +211,7 @@ export default function MyBookings() {
             <p className="mt-3 font-semibold text-gray-700">No bookings found</p>
             <p className="mt-1 text-sm text-gray-500">
               {status === 'awaiting'
-                ? 'There are no completed bookings waiting for payment.'
+                ? 'There are no unpaid confirmed or completed bookings.'
                 : 'Try changing the filter or browse packages to make a booking.'}
             </p>
           </div>

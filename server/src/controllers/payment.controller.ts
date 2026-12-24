@@ -5,7 +5,7 @@ import {
   getClientPaymentsRedirectUrl,
   getPaymentGatewayConfig,
 } from '../config/payment.js';
-import Booking from '../models/booking.model.js';
+import Booking, { isPayableBookingStatus } from '../models/booking.model.js';
 import Package from '../models/package.model.js';
 import Payment, {
   PAYMENT_STATUSES,
@@ -191,8 +191,8 @@ async function completePayment(
     throw new AppError(404, 'Related booking not found');
   }
 
-  if (booking.bookingStatus !== 'Completed') {
-    throw new AppError(400, 'Payment can only be completed after the event is completed');
+  if (!isPayableBookingStatus(booking.bookingStatus)) {
+    throw new AppError(400, 'Payment can only be completed for confirmed or completed bookings');
   }
 
   if (booking.paymentStatus === 'Refunded') {
@@ -418,8 +418,8 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
     throw new AppError(403, 'You can only pay for your own bookings');
   }
 
-  if (booking.bookingStatus !== 'Completed') {
-    throw new AppError(400, 'Payment is allowed only after the event is completed');
+  if (!isPayableBookingStatus(booking.bookingStatus)) {
+    throw new AppError(400, 'Payment is available only for confirmed or completed bookings');
   }
 
   if (booking.paymentStatus === 'Paid') {

@@ -133,9 +133,9 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
       iconClassName: 'bg-emerald-50 text-emerald-600',
     },
     {
-      label: 'Awaiting Payment',
+      label: 'Unpaid Bookings',
       value: String(stats.awaitingPayment),
-      hint: 'Completed, unpaid',
+      hint: 'Confirmed or completed, unpaid',
       icon: 'wallet',
       iconClassName: 'bg-orange-50 text-orange-600',
     },
@@ -224,19 +224,20 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
           </section>
 
           <section
-            aria-label="Awaiting payment"
+            aria-label="Unpaid bookings"
             className="rounded-xl border border-orange-200 bg-orange-50/60 p-3 shadow-sm sm:rounded-2xl sm:p-4"
           >
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h3 className="text-sm font-bold text-gray-900 sm:text-base">Awaiting Payment</h3>
+                <h3 className="text-sm font-bold text-gray-900 sm:text-base">Unpaid Bookings</h3>
                 <p className="mt-0.5 text-[11px] text-gray-500 sm:text-xs">
-                  Completed bookings waiting for payment. Pay securely through SSLCommerz.
+                  Confirmed or completed bookings with pending payment. Pay securely through
+                  SSLCommerz (bKash, Nagad, cards &amp; more).
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-orange-700 ring-1 ring-orange-200">
-                  {awaitingPaymentBookings.length} awaiting
+                  {awaitingPaymentBookings.length} unpaid
                 </span>
                 <Link
                   href="/dashboard/customer/payments"
@@ -249,7 +250,7 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
 
             {awaitingPaymentBookings.length === 0 ? (
               <p className="mt-3 rounded-xl border border-dashed border-orange-200 bg-white/70 p-4 text-xs text-gray-500 sm:text-sm">
-                No completed bookings are awaiting payment right now.
+                No confirmed or completed bookings have pending payment right now.
               </p>
             ) : (
               <div className="mt-3 grid gap-3 lg:grid-cols-2">
@@ -270,7 +271,7 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
                           {booking.managerId?.name ? ` · ${booking.managerId.name}` : ''}
                         </p>
                       </div>
-                      <StatusBadge status="Awaiting Payment" className="shrink-0" />
+                      <StatusBadge status={booking.paymentStatus} className="shrink-0" />
                     </div>
 
                     <dl className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-orange-50/70 p-2.5 text-center sm:p-3">
@@ -397,8 +398,6 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {recentBookings.map((booking) => {
-                      const awaiting = isBookingAwaitingPayment(booking);
-
                       return (
                         <tr key={booking._id} className="transition hover:bg-gray-50/70">
                           <td className="px-5 py-4">
@@ -429,16 +428,7 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
                             <StatusBadge status={booking.bookingStatus} />
                           </td>
                           <td className="px-5 py-4">
-                            {awaiting ? (
-                              <div className="flex flex-col items-start gap-1">
-                                <StatusBadge status="Awaiting Payment" />
-                                <span className="text-[11px] text-gray-500">
-                                  Payment: {booking.paymentStatus}
-                                </span>
-                              </div>
-                            ) : (
-                              <StatusBadge status={booking.paymentStatus} />
-                            )}
+                            <StatusBadge status={booking.paymentStatus} />
                           </td>
                         </tr>
                       );

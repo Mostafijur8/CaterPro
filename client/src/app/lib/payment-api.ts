@@ -193,7 +193,7 @@ export function isBookingAwaitingPayment(
   }
 
   return (
-    booking.bookingStatus === 'Completed' &&
+    (booking.bookingStatus === 'Confirmed' || booking.bookingStatus === 'Completed') &&
     booking.paymentStatus !== 'Paid' &&
     booking.paymentStatus !== 'Refunded'
   );
@@ -298,7 +298,6 @@ export async function getAwaitingPaymentBookings(
 ): Promise<BookingPaymentSummary[]> {
   return requestJson<BookingPaymentSummary[]>(
     `/api/bookings/manager${buildQuery({
-      status: 'Completed',
       awaitingPayment: 'true',
       limit,
     })}`,

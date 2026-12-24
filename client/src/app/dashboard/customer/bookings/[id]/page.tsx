@@ -162,7 +162,9 @@ function CustomerBookingDetailsContent() {
         <p className="mt-2 text-sm text-orange-50">
           {booking.bookingStatus === 'Completed'
             ? 'Your event is complete. Review your booking summary and payment status below.'
-            : 'Review your event details and current booking status below.'}
+            : awaitingPayment
+              ? 'Your booking is confirmed. Complete your payment securely below.'
+              : 'Review your event details and current booking status below.'}
         </p>
       </section>
 
@@ -238,15 +240,8 @@ function CustomerBookingDetailsContent() {
               </p>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-gray-500">Payment status</span>
-                <StatusBadge
-                  status={awaitingPayment ? 'Awaiting Payment' : booking.paymentStatus}
-                />
+                <StatusBadge status={booking.paymentStatus} />
               </div>
-              {awaitingPayment && (
-                <p className="text-right text-[11px] text-gray-500">
-                  Payment record: {booking.paymentStatus}
-                </p>
-              )}
               <div className="border-t pt-3">
                 <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
                   Transaction ID
@@ -270,13 +265,19 @@ function CustomerBookingDetailsContent() {
                 <p className="text-xs leading-5 text-orange-900">
                   {booking.paymentStatus === 'Failed'
                     ? 'Your previous payment attempt did not complete. You can try again securely through SSLCommerz.'
-                    : 'Your event is complete. Pay the booking total securely through SSLCommerz to finish up.'}
+                    : booking.bookingStatus === 'Completed'
+                      ? 'Your event is complete. Pay the booking total securely through SSLCommerz to finish up.'
+                      : 'Your booking is confirmed. Pay the booking total securely through SSLCommerz to complete payment.'}
                 </p>
                 <PayNowButton
                   bookingId={booking._id}
                   onError={setPaymentError}
                   className="mt-3 w-full"
                 />
+                <p className="mt-2 text-[11px] leading-4 text-orange-900/80">
+                  Choose bKash, Nagad, card, or other payment options on the SSLCommerz checkout
+                  page.
+                </p>
               </div>
             )}
 

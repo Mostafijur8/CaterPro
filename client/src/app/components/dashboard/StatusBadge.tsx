@@ -1,6 +1,5 @@
 const TONES: Record<string, string> = {
   pending: 'bg-amber-100 text-amber-700',
-  'awaiting payment': 'bg-orange-100 text-orange-700',
   confirmed: 'bg-blue-100 text-blue-700',
   completed: 'bg-emerald-100 text-emerald-700',
   paid: 'bg-emerald-100 text-emerald-700',

@@ -1,128 +1,91 @@
-import { GoogleGenAI } from "@google/genai";
 import { Router } from "express";
-import Package from "../package.model.js";
+import { requireAuth } from "../../middleware/auth.middleware.js";
+import {
+  cancelPendingAction,
+  confirmPendingAction,
+  generateGeneralGeminiText,
+  runAgentChat,
+} from "../../services/aiAgent.service.js";
+import { AppError, asyncHandler, getParam, sendSuccess } from "../../utils/http.js";
 
 export const chatRouter = Router();
 
+const CONVERSATION_ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
+const CONFIRMATION_ID_PATTERN = /^cfm_[a-f0-9-]{36}$/i;
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-});
+function getConfirmationId(value: unknown): string {
+  const id = typeof value === "string" ? value.trim() : "";
+  if (!CONFIRMATION_ID_PATTERN.test(id)) {
+    throw new AppError(400, "Invalid confirmation ID");
+  }
+  return id;
+}
 
-chatRouter.get("/general", async(req, res) => {
+chatRouter.get("/general", async (_req, res) => {
   try {
-    if (!process.env.GEMINI_API_KEY) {
-      return res.status(500).json({
-        success: false,
-        message: "GEMINI_API_KEY is missing from server environment",
-      });
-    }
-
-    const response = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite',
-      contents: 'how to make a cake',
-    });
-
-    return res.json({ message: response.text });
+    const text = await generateGeneralGeminiText();
+    return res.json({ message: text });
   } catch (error) {
     console.error("Gemini API error:", error);
-    return res.status(502).json({
-      success: false,
-      message: "Gemini API request failed",
-    });
+    const statusCode = error instanceof AppError ? error.statusCode : 502;
+    const message = error instanceof AppError ? error.message : "Gemini API request failed";
+    return res.status(statusCode).json({ success: false, message });
   }
 });
 
-chatRouter.post("/chat", async (req, res) => {
-  try {
-    const question = typeof req.body?.question === "string"
-      ? req.body.question.trim().slice(0, 500)
-      : "";
-
-    if (!process.env.GEMINI_API_KEY) {
-      return res.status(500).json({
-        success: false,
-        message: "GEMINI_API_KEY is missing from server environment",
-      });
-    }
+chatRouter.post(
+  "/chat",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const body =
+      req.body && typeof req.body === "object" && !Array.isArray(req.body)
+        ? (req.body as Record<string, unknown>)
+        : {};
+    const question =
+      typeof body.question === "string" ? body.question.trim().slice(0, 500) : "";
 
     if (!question) {
-      return res.status(400).json({
-        success: false,
-        message: "Question is required",
-      });
+      throw new AppError(400, "Question is required");
     }
 
-    const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const words = question
-      .split(/\s+/)
-      .map((word: string) => escapeRegex(word))
-      .filter((word: string) => word.length > 2)
-      .slice(0, 8);
+    // Identity and role come exclusively from the verified JWT/session user.
+    // Any role or userId fields sent in the request body are ignored.
+    const rawConversationId =
+      typeof body.conversationId === "string" ? body.conversationId.trim() : "";
+    const conversationId = CONVERSATION_ID_PATTERN.test(rawConversationId)
+      ? rawConversationId
+      : undefined;
 
-    const searchFilter: Record<string, unknown> = { isActive: true };
-
-    if (words.length > 0) {
-      const patterns = words.map((word: string) => new RegExp(word, "i"));
-      searchFilter.$or = [
-        { name: { $in: patterns } },
-        { description: { $in: patterns } },
-        { category: { $in: patterns } },
-        { menuItems: { $in: patterns } },
-      ];
-    }
-
-    let packages = await Package.find(searchFilter)
-      .sort({ createdAt: -1 })
-      .limit(12)
-      .select("name description category pricePerPerson minGuests menuItems additionalInfo")
-      .lean();
-
-    if (packages.length === 0) {
-      packages = await Package.find({ isActive: true })
-        .sort({ createdAt: -1 })
-        .limit(12)
-        .select("name description category pricePerPerson minGuests menuItems additionalInfo")
-        .lean();
-    }
-
-    const packageContext = packages.length
-      ? packages.map((item, index) => (
-          `${index + 1}. ${item.name} | Category: ${item.category} | ` +
-          `Price: ৳${item.pricePerPerson} per person | Minimum guests: ${item.minGuests} | ` +
-          `Description: ${item.description} | Menu: ${Array.isArray(item.menuItems) ? item.menuItems.join(", ") : "Not specified"} | ` +
-          `Additional info: ${item.additionalInfo || "None"}`
-        )).join("\n")
-      : "No active catering packages are currently available.";
-
-    const response = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
-      contents: [
-        "You are CaterPro's catering assistant.",
-        "Recommend only from the real active packages provided below.",
-        "If no package matches the question, say that clearly and suggest the closest available option.",
-        "Be concise, helpful, and mention price per person and minimum guests.",
-        "Do not invent packages, prices, menu items, or availability.",
-        "",
-        "Available package context:",
-        packageContext,
-        "",
-        `Customer question: ${question}`,
-      ].join("\n"),
+    const result = await runAgentChat({
+      user: req.user!,
+      question,
+      conversationId,
     });
 
-    return res.json({
-      success: true,
-      data: {
-        reply: response.text,
-        packages,
-      },
-    });
-  } catch (error) {
-    console.error("Gemini chat error:", error);
-    return res.status(502).json({
-      success: false,
-      message: "Gemini API request failed",
-    });
-  }
-});
+    return sendSuccess(res, result);
+  }),
+);
+
+chatRouter.post(
+  "/actions/:confirmationId/confirm",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const confirmationId = getConfirmationId(getParam(req, "confirmationId"));
+    const result = await confirmPendingAction(req.user!, confirmationId);
+    return sendSuccess(res, result.data, { message: result.message });
+  }),
+);
+
+chatRouter.post(
+  "/actions/:confirmationId/cancel",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const confirmationId = getConfirmationId(getParam(req, "confirmationId"));
+    const result = await cancelPendingAction(req.user!, confirmationId);
+    return sendSuccess(
+      res,
+      { confirmationId, cancelled: true },
+      { message: result.message },
+    );
+  }),
+);

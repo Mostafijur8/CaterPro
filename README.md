@@ -23,6 +23,7 @@ CaterPro একটি full-stack catering service management platform যেখ�
 - Customer profile ও payment history
 - Package reviews ও ratings
 - Responsive Next.js dashboard
+- Role-aware Gemini AI Agent with real database actions and confirmation flow
 
 ## Environment Variables
 
@@ -46,6 +47,8 @@ BETTER_AUTH_SECRET=shared Better Auth secret
 BETTER_AUTH_URL=https://caterpro-rclient.vercel.app
 CLIENT_URL=https://caterpro-rclient.vercel.app
 PAYMENT_GATEWAY_SECRET=payment gateway secret
+GEMINI_API_KEY=Gemini API key for the AI catering assistant
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Never commit real secrets. Store production values in Vercel Environment Variables.
@@ -72,6 +75,8 @@ Never commit real secrets. Store production values in Vercel Environment Variabl
 - `cors`
 - `dotenv`
 - `zod`
+- `jose`
+- `@google/genai`
 - `typescript`
 - `tsx`
 
@@ -1214,60 +1219,52 @@ Admin পুরো Platform-এর Data Manage করতে পারবে।
 
 ## Step 13.1: Backend
 
-Gemini API Integration করবে।
+CaterPro AI Chat একটি role-aware Gemini Agent যা authenticated user-এর জন্য real MongoDB-backed actions execute করে। Identity ও role শুধু server-verified `req.user` (Better Auth JWT/JWKS অথবা session + MongoDB user reload) থেকে আসে; request body বা chat text-এর role/userId কখনো trust করা হয় না।
 
-প্রথমে Backend-এ Package Search Function তৈরি করবে।
+Environment variables:
 
-AI Assistant-এর জন্য API:
+- `GEMINI_API_KEY`: Gemini API key
+- `GEMINI_MODEL`: Gemini model (default `gemini-3.5-flash-lite`)
 
-```text
-POST /api/ai/chat
-```
+API endpoints (`/general` ছাড়া সবগুলোর জন্য `Authorization: Bearer <token>` অথবা Better Auth session cookie প্রয়োজন):
 
-Backend Workflow:
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/api/chat/chat` | Send `{ question, conversationId? }`; runs the authenticated role's agent tools |
+| POST | `/api/chat/actions/:confirmationId/confirm` | Confirm and execute a prepared sensitive action |
+| POST | `/api/chat/actions/:confirmationId/cancel` | Cancel a prepared action without changes |
+| GET | `/api/chat/general` | Existing general Gemini helper route |
 
-```text
-Customer Question
-       ↓
-Backend Receives Question
-       ↓
-Search Actual Packages in MongoDB
-       ↓
-Prepare Package Context
-       ↓
-Send Context to Gemini
-       ↓
-Generate Recommendation
-       ↓
-Return Response
-```
+### Agent tools by role
 
-AI Features:
+- **Customer:** search/read active packages, view own bookings/details, create booking, cancel own booking when rules allow.
+- **Catering Manager (MANAGER):** list/read own packages, create/update/delete own packages, view assigned bookings and customer requirements, update assigned booking status, cancel assigned bookings.
+- **Admin:** manage all packages/users/categories/contact messages/manager applications/bookings, view dashboard statistics and revenue reports.
 
-- Event Type Analysis
-- Guest Count Analysis
-- Budget Analysis
-- Package Recommendation
-- Menu Suggestion
-- FAQ Answer
+Tools delegate to the existing backend controllers, so ownership, RBAC, duplicate-pending-booking, paid-cancellation, last-admin and archive-on-delete rules still apply.
 
-AI কখনো Database-এ নেই এমন Package Price বা Availability বানিয়ে বলতে পারবে না।
+### Explicit confirmation flow
+
+Sensitive actions (`create_booking`, `cancel_booking`, `update_booking_status`, package/user/category/contact/application mutations) use a two-step flow:
+
+1. Gemini invokes a `confirm` tool → server preflight validates business rules and stores a pending action (`AiPendingAction`) with a server-generated `confirmationId` and 10-minute expiry. Nothing is mutated yet.
+2. User clicks **Confirm** or **Cancel** in the chat UI → `/api/chat/actions/:confirmationId/confirm` or `/cancel`. Confirm atomically claims the pending action (`Pending → Processing → Completed/Failed`), scoped to the authenticated user and role, and rejects expiry, replay/duplicate, and already-processed requests.
+
+Tool calls and confirmation lifecycle events are persisted in `AiAuditLog` (`Success`, `Failed`, `Denied`, `PendingConfirmation`, `ConfirmedSuccess`, `ConfirmedFailed`, `Cancelled`, `Expired`).
+
+AI কখনো Database-এ নেই এমন Package, Price, User, Booking বা Statistics বানিয়ে বলতে পারবে না; error হলে actual result/error দেখাবে।
 
 ## Step 13.2: Frontend
 
-AI Chat Interface:
+AI Chat Interface (dashboard widget):
 
-- Chat Window
-- Message Input
-- Send Button
-- AI Response
-- Recommended Packages
-- Loading Indicator
-- Error Message
+- Chat Window, Message Input, Send Button, AI Response, Recommended Packages, Loading Indicator, Error Message
+- Pending confirmation cards with summary, expiry time, **Confirm** / **Cancel** buttons
+- Real tool success/error results rendered as chat messages; expired or already-processed actions disabled and reported
 
 ## Step 13.3: Integration
 
-Customer প্রশ্ন করবে এবং AI Database-এর Real Package Information ব্যবহার করে Recommendation দেবে।
+Customer, Catering Manager এবং Admin dashboard থেকে একই widget ব্যবহার করবে; widget dashboard role অনুযায়ী welcome/help copy দেখাবে, আর server সবসময় verified JWT/session role ও ownership rules enforce করবে।
 
 ---
 

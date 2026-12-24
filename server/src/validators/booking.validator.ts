@@ -29,14 +29,16 @@ const specialRequirementsSchema = z
   .trim()
   .max(2000, 'Special requirements must be 2000 characters or fewer');
 
-export const createBookingSchema = z.object({
-  packageId: objectIdSchema,
-  eventType: eventTypeSchema,
-  eventDate: futureDateSchema,
-  eventLocation: eventLocationSchema,
-  guestCount: guestCountSchema,
-  specialRequirements: specialRequirementsSchema.optional().default(''),
-});
+export const createBookingSchema = z
+  .object({
+    packageId: objectIdSchema,
+    eventType: eventTypeSchema,
+    eventDate: futureDateSchema,
+    eventLocation: eventLocationSchema,
+    guestCount: guestCountSchema,
+    specialRequirements: specialRequirementsSchema.optional().default(''),
+  })
+  .strict();
 
 export const updateBookingSchema = z
   .object({
@@ -51,9 +53,11 @@ export const updateBookingSchema = z
     message: 'At least one field must be provided',
   });
 
-export const updateBookingStatusSchema = z.object({
-  bookingStatus: bookingStatusSchema,
-});
+export const updateBookingStatusSchema = z
+  .object({
+    bookingStatus: bookingStatusSchema,
+  })
+  .strict();
 
 export const reviewBookingSchema = z.object({
   isSuspicious: z.boolean({

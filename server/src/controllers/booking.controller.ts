@@ -525,6 +525,19 @@ export const deleteBooking = asyncHandler(async (req: Request, res: Response) =>
     throw new AppError(409, 'Paid bookings cannot be deleted');
   }
 
+  if (booking.paymentStatus === 'Refunded') {
+    throw new AppError(409, 'Refunded bookings cannot be deleted');
+  }
+
+  const settledPayment = await Payment.exists({
+    bookingId: booking._id,
+    status: { $in: ['Paid', 'Refunded'] },
+  });
+
+  if (settledPayment) {
+    throw new AppError(409, 'Bookings with paid or refunded payments cannot be deleted');
+  }
+
   if (
     role !== 'ADMIN' &&
     !['Pending', 'Rejected', 'Cancelled'].includes(booking.bookingStatus)
@@ -538,7 +551,7 @@ export const deleteBooking = asyncHandler(async (req: Request, res: Response) =>
   await Promise.all([
     Payment.deleteMany({
       bookingId: booking._id,
-      status: { $ne: 'Paid' },
+      status: { $nin: ['Paid', 'Refunded'] },
     }),
     booking.deleteOne(),
   ]);

@@ -75,7 +75,7 @@ function CustomerBookingDetailsContent() {
       try {
         const [bookingResponse, payments] = await Promise.all([
           authorizedFetch(`/api/bookings/${id}`, { cache: 'no-store' }),
-          getPaymentHistory({ limit: 100 }).catch(() => [] as PaymentRecord[]),
+          getPaymentHistory({ bookingId: id, limit: 100 }).catch(() => [] as PaymentRecord[]),
         ]);
         const result = (await bookingResponse.json().catch(() => null)) as {
           success?: boolean;

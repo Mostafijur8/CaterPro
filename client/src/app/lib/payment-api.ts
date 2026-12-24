@@ -79,6 +79,7 @@ export interface PaymentHistoryParams {
   limit?: number;
   page?: number;
   status?: PaymentStatus | '';
+  bookingId?: string;
 }
 
 export interface PaymentListParams extends PaymentHistoryParams {
@@ -275,6 +276,7 @@ export async function getPaymentHistory(
       limit: params.limit ?? 100,
       page: params.page,
       status: params.status,
+      bookingId: params.bookingId,
     })}`,
   );
 }

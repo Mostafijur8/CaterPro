@@ -15,6 +15,8 @@ export const createPaymentSchema = z
   // Reject client-supplied amounts, prices, currency, or status fields outright.
   .strict();
 
-export const verifyPaymentSchema = z.object({
-  transactionId: z.string().trim().min(5, 'Transaction ID is required').max(120),
-});
+export const verifyPaymentSchema = z
+  .object({
+    transactionId: z.string().trim().min(5, 'Transaction ID is required').max(120),
+  })
+  .strict();

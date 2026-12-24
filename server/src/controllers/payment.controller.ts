@@ -133,9 +133,14 @@ function isDuplicateKeyError(error: unknown): boolean {
  */
 function serializePayment<T extends Record<string, unknown>>(payment: T) {
   const status = (payment.status ?? payment.paymentStatus ?? 'Pending') as PaymentStatus;
+  const serialized = { ...payment };
+
+  // Raw gateway payloads stay in the database; API consumers only need the
+  // normalized transaction fields.
+  delete serialized.gatewayResponse;
 
   return {
-    ...payment,
+    ...serialized,
     status,
     paymentStatus: status,
   };
@@ -158,7 +163,14 @@ function gatewayDetailsMatch(payment: PaymentDocument, raw: Record<string, unkno
   if (amount === null || Math.abs(amount - payment.amount) > 0.01) return false;
 
   const currency = getStringField(raw, 'currency').toUpperCase();
-  if (currency && currency !== payment.currency.toUpperCase()) return false;
+  if (!currency || currency !== payment.currency.toUpperCase()) return false;
+
+  // These optional SSLCommerz passthrough values must match when returned.
+  const bookingValue = getStringField(raw, 'value_a');
+  if (bookingValue && bookingValue !== String(payment.bookingId)) return false;
+
+  const customerValue = getStringField(raw, 'value_c');
+  if (customerValue && customerValue !== String(payment.customerId)) return false;
 
   return true;
 }
@@ -183,18 +195,33 @@ async function completePayment(
     throw new AppError(400, 'Payment can only be completed after the event is completed');
   }
 
+  if (booking.paymentStatus === 'Refunded') {
+    throw new AppError(409, 'Refunded bookings cannot be marked as paid');
+  }
+
   if (Math.abs(booking.totalAmount - payment.amount) > 0.01) {
     throw new AppError(409, 'Payment amount does not match the booking total');
   }
 
-  const duplicatePaid = await Payment.exists({
-    bookingId: payment.bookingId,
-    status: 'Paid',
-    _id: { $ne: payment._id },
-  });
+  const [duplicatePaid, existingRefunded] = await Promise.all([
+    Payment.exists({
+      bookingId: payment.bookingId,
+      status: 'Paid',
+      _id: { $ne: payment._id },
+    }),
+    Payment.exists({
+      bookingId: payment.bookingId,
+      status: 'Refunded',
+      _id: { $ne: payment._id },
+    }),
+  ]);
 
   if (duplicatePaid) {
     throw new AppError(409, 'This booking already has a successful payment');
+  }
+
+  if (existingRefunded) {
+    throw new AppError(409, 'This booking already has a refunded payment');
   }
 
   const gatewayTransactionId =
@@ -403,13 +430,20 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
     throw new AppError(409, 'This booking payment has already been refunded');
   }
 
-  const existingPaidPayment = await Payment.exists({
+  const existingSettledPayment = await Payment.findOne({
     bookingId: booking._id,
-    status: 'Paid',
-  });
+    status: { $in: ['Paid', 'Refunded'] },
+  })
+    .select('status')
+    .lean();
 
-  if (existingPaidPayment) {
-    throw new AppError(409, 'This booking has already been paid');
+  if (existingSettledPayment) {
+    throw new AppError(
+      409,
+      existingSettledPayment.status === 'Refunded'
+        ? 'This booking payment has already been refunded'
+        : 'This booking has already been paid',
+    );
   }
 
   // Fail before mutating the booking or creating a payment record when SSLCommerz is not configured.
@@ -502,6 +536,42 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
         { $set: { paymentStatus: 'Pending' } },
       );
     }
+  }
+
+  // Close the race where another request completes a payment between our first
+  // check and pending payment creation. The unique pending index prevents a
+  // second pending row, and this check prevents creating one after a Paid or
+  // Refunded row already exists.
+  const [settledElsewhere, latestBooking] = await Promise.all([
+    Payment.findOne({
+      bookingId: booking._id,
+      _id: { $ne: payment._id },
+      status: { $in: ['Paid', 'Refunded'] },
+    })
+      .select('status')
+      .lean(),
+    Booking.findById(booking._id).select('paymentStatus').lean(),
+  ]);
+
+  const settledStatus = settledElsewhere?.status ?? latestBooking?.paymentStatus;
+
+  if (settledStatus === 'Paid' || settledStatus === 'Refunded') {
+    if (reused) {
+      await failPayment(payment, {
+        gatewayResponse: {
+          reason: `Superseded by existing ${settledStatus.toLowerCase()} payment`,
+        },
+      });
+    } else {
+      await Payment.deleteOne({ _id: payment._id, status: 'Pending' });
+    }
+
+    throw new AppError(
+      409,
+      settledStatus === 'Refunded'
+        ? 'This booking payment has already been refunded'
+        : 'This booking has already been paid',
+    );
   }
 
   let gatewayPageURL = getStoredGatewayPageUrl(payment);
@@ -645,7 +715,12 @@ export const sslcommerzSuccess = asyncHandler(async (req: Request, res: Response
     else outcome = 'pending';
   } catch (error) {
     console.error('SSLCommerz success callback verification failed:', error);
-    outcome = 'pending';
+    const latest = await Payment.findById(payment._id).select('status').lean().catch(() => null);
+
+    if (latest?.status === 'Paid') outcome = 'success';
+    else if (latest?.status === 'Refunded') outcome = 'refunded';
+    else if (latest?.status === 'Failed') outcome = 'failed';
+    else outcome = 'pending';
   }
 
   return res.redirect(
@@ -682,6 +757,10 @@ async function handleFailureCallback(
     else outcome = fallbackOutcome;
   } catch (error) {
     console.error('SSLCommerz failure callback verification failed:', error);
+    const latest = await Payment.findById(payment._id).select('status').lean().catch(() => null);
+
+    if (latest?.status === 'Paid') outcome = 'success';
+    else if (latest?.status === 'Refunded') outcome = 'refunded';
   }
 
   return res.redirect(
@@ -755,9 +834,14 @@ export const getPaymentHistory = asyncHandler(async (req: Request, res: Response
   const user = req.user!;
   const { page, limit } = parsePagination(req.query, { page: 1, limit: 10 });
   const status = (getQueryString(req.query.status) ?? '').trim();
+  const bookingIdQuery = getQueryString(req.query.bookingId);
 
   if (status && !PAYMENT_STATUSES.includes(status as PaymentStatus)) {
     throw new AppError(400, `Status must be one of: ${PAYMENT_STATUSES.join(', ')}`);
+  }
+
+  if (bookingIdQuery && !isValidObjectId(bookingIdQuery)) {
+    throw new AppError(400, 'Invalid bookingId');
   }
 
   const filter: Record<string, unknown> = {
@@ -765,9 +849,11 @@ export const getPaymentHistory = asyncHandler(async (req: Request, res: Response
   };
 
   if (status) filter.status = status;
+  if (bookingIdQuery) filter.bookingId = new mongoose.Types.ObjectId(bookingIdQuery);
 
   const [payments, total] = await Promise.all([
     Payment.find(filter)
+      .select('-gatewayResponse')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
@@ -817,6 +903,7 @@ export const getPayments = asyncHandler(async (req: Request, res: Response) => {
 
   const [payments, total] = await Promise.all([
     Payment.find(filter)
+      .select('-gatewayResponse')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
@@ -842,7 +929,7 @@ export const getPaymentById = asyncHandler(async (req: Request, res: Response) =
     throw new AppError(404, 'Payment not found');
   }
 
-  const payment = await Payment.findById(id).populate(PAYMENT_POPULATE);
+  const payment = await Payment.findById(id).select('-gatewayResponse').populate(PAYMENT_POPULATE);
 
   if (!payment) {
     throw new AppError(404, 'Payment not found');

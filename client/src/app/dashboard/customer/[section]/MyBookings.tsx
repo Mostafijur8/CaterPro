@@ -128,16 +128,16 @@ export default function MyBookings() {
       )}
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex flex-col gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-gray-100 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="min-w-0">
             <h3 className="break-words text-base font-bold leading-tight text-gray-900 sm:text-lg">Booking History</h3>
             <p className="text-sm text-gray-500">{bookings.length} bookings</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex min-w-0 gap-2">
             <select
               value={status}
               onChange={(event) => setStatus(event.target.value)}
-              className="h-10 rounded-lg border border-gray-200 px-3 text-sm"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-gray-200 px-2 text-[13px] sm:h-10 sm:flex-none sm:px-3 sm:text-sm"
             >
               <option value="">All statuses</option>
               <option value="Pending">Pending</option>
@@ -149,7 +149,7 @@ export default function MyBookings() {
             <button
               type="button"
               onClick={() => void loadBookings()}
-              className="h-10 rounded-xl bg-orange-600 px-4 text-sm font-semibold text-white hover:bg-orange-700"
+              className="h-9 shrink-0 rounded-xl bg-orange-600 px-3 text-[13px] font-semibold text-white hover:bg-orange-700 sm:h-10 sm:px-4 sm:text-sm"
             >
               Filter
             </button>
@@ -164,7 +164,8 @@ export default function MyBookings() {
             <p className="mt-3 font-semibold text-gray-700">No bookings found</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden md:block md:overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                 <tr>
@@ -230,6 +231,74 @@ export default function MyBookings() {
               </tbody>
             </table>
           </div>
+          <div className="divide-y divide-gray-100 md:hidden">
+            {bookings.map((booking) => (
+              <article key={booking._id} className="min-w-0 p-3 sm:p-4">
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-[13px] font-bold leading-snug text-gray-900">
+                      {booking.packageSnapshot?.name || booking.packageId?.name || 'Catering package'}
+                    </p>
+                    <p className="mt-1 break-all text-[11px] leading-4 text-gray-400">
+                      Booking #{booking._id.slice(-8)}
+                    </p>
+                  </div>
+                  <StatusBadge status={booking.bookingStatus} />
+                </div>
+
+                <dl className="mt-3 grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 text-[12px]">
+                  <div className="min-w-0">
+                    <dt className="text-gray-400">Manager</dt>
+                    <dd className="mt-0.5 break-words font-medium leading-4 text-gray-700">
+                      {booking.managerId?.name || 'Unknown'}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-gray-400">Event date</dt>
+                    <dd className="mt-0.5 break-words font-medium leading-4 text-gray-700">
+                      {new Date(booking.eventDate).toLocaleDateString('en-BD')}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-gray-400">Guests</dt>
+                    <dd className="mt-0.5 font-medium text-gray-700">{booking.guestCount}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-gray-400">Amount</dt>
+                    <dd className="mt-0.5 break-words font-bold leading-4 text-gray-900">
+                      ৳{booking.totalAmount.toLocaleString('en-BD')}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-gray-400">Payment</dt>
+                    <dd className="mt-1">
+                      <StatusBadge status={booking.paymentStatus} />
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-3 flex flex-wrap justify-end gap-2">
+                  <Link
+                    href={`/dashboard/customer/bookings/${booking._id}`}
+                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-[12px] font-semibold text-gray-700"
+                  >
+                    View
+                  </Link>
+                  {booking.bookingStatus === 'Pending' && (
+                    <button
+                      type="button"
+                      disabled={busyId === booking._id}
+                      onClick={() => void cancelBooking(booking)}
+                      className="rounded-lg bg-red-50 px-3 py-1.5 text-[12px] font-semibold text-red-700 disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+          </>
         )}
       </section>
 

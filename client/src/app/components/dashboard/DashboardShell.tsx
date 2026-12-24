@@ -143,6 +143,22 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
                 ? pathname === item.href
                 : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
+              if (item.href === '#ai-chat') {
+                return (
+                  <li key={item.href}>
+                    <button
+                      type="button"
+                      onClick={() => window.dispatchEvent(new CustomEvent('caterpro-open-ai-chat'))}
+                      onClickCapture={() => setSidebarOpen(false)}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-gray-600 transition hover:bg-orange-50 hover:text-orange-700"
+                    >
+                      <DashboardIcon name={item.icon} className="h-5 w-5 shrink-0" />
+                      {item.label}
+                    </button>
+                  </li>
+                );
+              }
+
               return (
                 <li key={item.href}>
                   <Link

@@ -11,6 +11,7 @@ export interface DashboardNavItem {
 export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavItem[]> = {
   CUSTOMER: [
     { label: 'Overview', href: '/dashboard/customer', icon: 'overview' },
+    { label: 'AI Chat', href: '#ai-chat', icon: 'chat' },
     { label: 'My Bookings', href: '/dashboard/customer/bookings', icon: 'calendar' },
     { label: 'Payments', href: '/dashboard/customer/payments', icon: 'wallet' },
     { label: 'Profile', href: '/dashboard/customer/profile', icon: 'user' },
@@ -18,6 +19,7 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavItem[]> = {
   ],
   MANAGER: [
     { label: 'Overview', href: '/dashboard/manager', icon: 'overview' },
+    { label: 'AI Chat', href: '#ai-chat', icon: 'chat' },
     { label: 'My Packages', href: '/dashboard/manager/packages', icon: 'box' },
     { label: 'Booking Requests', href: '/dashboard/manager/bookings', icon: 'calendar' },
     { label: 'Events', href: '/dashboard/manager/events', icon: 'flag' },
@@ -26,6 +28,7 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavItem[]> = {
   ],
   ADMIN: [
     { label: 'Overview', href: '/dashboard/admin', icon: 'overview' },
+    { label: 'AI Chat', href: '#ai-chat', icon: 'chat' },
     { label: 'Managers', href: '/dashboard/admin/managers', icon: 'users' },
     { label: 'Customers', href: '/dashboard/admin/customers', icon: 'user' },
     { label: 'Packages', href: '/dashboard/admin/packages', icon: 'box' },

@@ -32,6 +32,12 @@ export default function AiChatWidget() {
     }
   }, [messages, sending]);
 
+  useEffect(() => {
+    const openChat = () => setOpen(true);
+    window.addEventListener('caterpro-open-ai-chat', openChat);
+    return () => window.removeEventListener('caterpro-open-ai-chat', openChat);
+  }, []);
+
   const sendMessage = async () => {
     const trimmed = question.trim();
     if (!trimmed || sending) return;
@@ -145,7 +151,7 @@ export default function AiChatWidget() {
           setOpen((current) => !current);
           window.setTimeout(() => inputRef.current?.focus(), 100);
         }}
-        className="fixed right-4 top-20 z-[70] flex h-12 items-center gap-2 rounded-full bg-orange-600 px-4 text-sm font-bold text-white shadow-xl transition hover:scale-105 hover:bg-orange-700 sm:right-6"
+        className="fixed right-4 top-20 z-[70] hidden h-12 items-center gap-2 rounded-full bg-orange-600 px-4 text-sm font-bold text-white shadow-xl transition hover:scale-105 hover:bg-orange-700 sm:flex sm:right-6"
         aria-label={open ? 'Close AI assistant' : 'Open AI assistant'}
       >
         <DashboardIcon name={open ? 'close' : 'chat'} className="h-5 w-5" />

@@ -84,37 +84,40 @@ export function getPaymentGatewayConfig(): PaymentGatewayConfig {
   };
 }
 
+type PaymentOutcome = 'success' | 'failed' | 'cancelled' | 'pending' | 'refunded';
+
 /**
  * Browser-facing result URL after SSLCommerz redirects the customer back.
  * The payment result itself is always determined server-side before redirecting.
  */
-export function getClientPaymentRedirectUrl(
-  bookingId: string,
-  outcome: 'success' | 'failed' | 'cancelled' | 'pending' | 'refunded',
-  transactionId?: string,
+function getClientPaymentResultUrl(
+  outcome: PaymentOutcome,
+  options: { bookingId?: string; transactionId?: string } = {},
 ) {
   const params = new URLSearchParams({ payment: outcome });
 
-  if (transactionId) {
-    params.set('transactionId', transactionId);
-  }
+  if (options.bookingId) params.set('bookingId', options.bookingId);
+  if (options.transactionId) params.set('transactionId', options.transactionId);
 
-  return `${getClientUrl()}/dashboard/customer/bookings/${bookingId}?${params.toString()}`;
+  const resultPath = outcome === 'success' ? '/payment/success' : '/payment/fail';
+  return `${getClientUrl()}${resultPath}?${params.toString()}`;
+}
+
+export function getClientPaymentRedirectUrl(
+  bookingId: string,
+  outcome: PaymentOutcome,
+  transactionId?: string,
+) {
+  return getClientPaymentResultUrl(outcome, { bookingId, transactionId });
 }
 
 /**
- * Fallback redirect when a gateway callback does not include a transaction ID
- * we can map back to a booking.
+ * Fallback redirect when a gateway callback does not include a booking or
+ * transaction ID we can map back to a booking.
  */
 export function getClientPaymentsRedirectUrl(
-  outcome: 'success' | 'failed' | 'cancelled' | 'pending' | 'refunded',
+  outcome: PaymentOutcome,
   transactionId?: string,
 ) {
-  const params = new URLSearchParams({ payment: outcome });
-
-  if (transactionId) {
-    params.set('transactionId', transactionId);
-  }
-
-  return `${getClientUrl()}/dashboard/customer/payments?${params.toString()}`;
+  return getClientPaymentResultUrl(outcome, { transactionId });
 }

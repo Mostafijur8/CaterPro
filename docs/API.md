@@ -319,9 +319,9 @@ Redirect the customer's browser to `gateway.gatewayPageURL` to complete payment 
 ### SSLCommerz callbacks (Public, `application/x-www-form-urlencoded`)
 
 Configured automatically from server URLs:
-- `POST /api/payments/sslcommerz/success` → verifies server-side, then `303` redirects to the client booking page with `?payment=success|pending|failed&transactionId=...`
-- `POST /api/payments/sslcommerz/fail` → verifies/updates failure state, redirects with `?payment=failed` (or `success` if verification shows paid)
-- `POST /api/payments/sslcommerz/cancel` → verifies/updates failure state, redirects with `?payment=cancelled`
+- `POST /api/payments/sslcommerz/success` → verifies server-side, then `303` redirects to `/payment/success?payment=success&bookingId=...&transactionId=...` when verified paid; otherwise redirects to `/payment/fail?payment=pending|failed|refunded&...`
+- `POST /api/payments/sslcommerz/fail` → verifies/updates failure state, redirects to `/payment/fail?payment=failed&...` (or `/payment/success` if verification shows paid)
+- `POST /api/payments/sslcommerz/cancel` → verifies/updates failure state, redirects to `/payment/fail?payment=cancelled&...`
 - `POST /api/payments/sslcommerz/ipn` (alias `POST /api/payments/webhook`) → returns JSON `200` on processed IPN, `503` when gateway verification is temporarily unavailable so SSLCommerz can retry.
 
 Note: `fail`/`cancel` callbacks only mark a payment `Failed` after server-side transaction status verification.

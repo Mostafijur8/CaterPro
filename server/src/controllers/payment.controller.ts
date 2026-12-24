@@ -43,6 +43,10 @@ const PAYMENT_POPULATE = [
 ];
 
 const MAX_TRANSACTION_ID_ATTEMPTS = 3;
+// SSLCommerz hosted checkout sessions expire quickly. A pending payment whose
+// stored checkout URL is older than this is treated as expired and replaced so
+// customers are never trapped redirecting to an "Invalid or expired session".
+const PENDING_CHECKOUT_REUSE_WINDOW_MS = 15 * 60 * 1000;
 const GATEWAY_VALID_STATUSES = new Set(['VALID', 'VALIDATED']);
 const GATEWAY_FAILURE_STATUSES = new Set([
   'FAILED',
@@ -156,6 +160,13 @@ function getStoredGatewayPageUrl(payment: PaymentDocument): string {
   return getStringField(payment.gatewayResponse, 'GatewayPageURL');
 }
 
+function isPendingCheckoutFresh(payment: PaymentDocument): boolean {
+  const reference = payment.updatedAt ?? payment.createdAt;
+  if (!reference) return false;
+
+  return Date.now() - new Date(reference).getTime() < PENDING_CHECKOUT_REUSE_WINDOW_MS;
+}
+
 function gatewayDetailsMatch(payment: PaymentDocument, raw: Record<string, unknown>): boolean {
   if (getStringField(raw, 'tran_id') !== payment.transactionId) return false;
 
@@ -181,7 +192,10 @@ async function completePayment(
 ) {
   if (payment.status === 'Paid') return payment;
 
-  if (payment.status !== 'Pending') {
+  // Failed attempts can still be promoted when the gateway later confirms
+  // that the customer actually completed payment (e.g. a late callback for a
+  // checkout session that was superseded after expiry).
+  if (payment.status !== 'Pending' && payment.status !== 'Failed') {
     throw new AppError(409, `Payment cannot be marked as paid from status ${payment.status}`);
   }
 
@@ -204,7 +218,7 @@ async function completePayment(
   }
 
   const [duplicatePaid, existingRefunded] = await Promise.all([
-    Payment.exists({
+    Payment.findOne({
       bookingId: payment.bookingId,
       status: 'Paid',
       _id: { $ne: payment._id },
@@ -217,7 +231,9 @@ async function completePayment(
   ]);
 
   if (duplicatePaid) {
-    throw new AppError(409, 'This booking already has a successful payment');
+    // Another attempt for this booking already succeeded; surface that payment
+    // so callbacks still redirect to the successful result.
+    return duplicatePaid;
   }
 
   if (existingRefunded) {
@@ -241,7 +257,7 @@ async function completePayment(
 
   try {
     updated = await Payment.findOneAndUpdate(
-      { _id: payment._id, status: 'Pending' },
+      { _id: payment._id, status: { $in: ['Pending', 'Failed'] } },
       { $set: update },
       { new: true },
     );
@@ -255,7 +271,7 @@ async function completePayment(
   if (!updated) {
     const latest = await Payment.findById(payment._id);
     if (latest?.status === 'Paid') return latest;
-    throw new AppError(409, 'Payment is no longer pending');
+    throw new AppError(409, 'Payment is no longer in a payable state');
   }
 
   await Booking.updateOne({ _id: booking._id }, { $set: { paymentStatus: 'Paid' } });
@@ -318,9 +334,10 @@ async function syncPaymentWithGateway(
     return { payment, verified: true, outcome: 'refunded' as const };
   }
 
-  if (payment.status === 'Failed') {
-    return { payment, verified: true, outcome: 'failed' as const };
-  }
+  // A failed attempt is re-checked against the gateway so a genuine payment
+  // that completed on a previously superseded checkout session can be recovered.
+  const wasFailed = payment.status === 'Failed';
+  const fallbackOutcome = wasFailed ? ('failed' as const) : ('pending' as const);
 
   let gatewayUnreachable = true;
   const valId = options.valId?.trim();
@@ -337,7 +354,7 @@ async function syncPaymentWithGateway(
             'SSLCommerz validation payload did not match local payment:',
             payment.transactionId,
           );
-          return { payment, verified: true, outcome: 'pending' as const };
+          return { payment, verified: true, outcome: fallbackOutcome };
         }
 
         const paid = await completePayment(payment, validation.raw);
@@ -375,18 +392,18 @@ async function syncPaymentWithGateway(
                   'SSLCommerz validation payload did not match local payment:',
                   payment.transactionId,
                 );
-                return { payment, verified: true, outcome: 'pending' as const };
+                return { payment, verified: true, outcome: fallbackOutcome };
               }
 
               const paid = await completePayment(payment, validation.raw);
               return { payment: paid, verified: true, outcome: 'paid' as const };
             }
           } else {
-            return { payment, verified: false, outcome: 'pending' as const };
+            return { payment, verified: wasFailed, outcome: fallbackOutcome };
           }
         }
 
-        return { payment, verified: true, outcome: 'pending' as const };
+        return { payment, verified: true, outcome: fallbackOutcome };
       }
 
       if (GATEWAY_FAILURE_STATUSES.has(gatewayStatus)) {
@@ -398,10 +415,14 @@ async function syncPaymentWithGateway(
       }
     }
 
-    return { payment, verified: true, outcome: 'pending' as const };
+    return { payment, verified: true, outcome: fallbackOutcome };
   }
 
-  return { payment, verified: !gatewayUnreachable, outcome: 'pending' as const };
+  return {
+    payment,
+    verified: wasFailed ? true : !gatewayUnreachable,
+    outcome: fallbackOutcome,
+  };
 }
 
 export const createPayment = asyncHandler(async (req: Request, res: Response) => {
@@ -484,6 +505,18 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
   if (payment && Math.abs(payment.amount - amount) > 0.01) {
     await failPayment(payment, {
       gatewayResponse: { reason: 'Superseded because the booking amount changed' },
+    });
+    payment = null;
+    reused = false;
+  }
+
+  // SSLCommerz checkout sessions expire. Never keep returning an old expired
+  // GatewayPageURL; retire the stale pending attempt so a fresh session can start.
+  if (payment && getStoredGatewayPageUrl(payment) && !isPendingCheckoutFresh(payment)) {
+    await failPayment(payment, {
+      gatewayResponse: {
+        reason: 'Superseded because the previous SSLCommerz checkout session expired',
+      },
     });
     payment = null;
     reused = false;
@@ -664,7 +697,9 @@ export const verifyPayment = asyncHandler(async (req: Request, res: Response) =>
     throw new AppError(403, 'You do not have access to this payment');
   }
 
-  if (payment.status === 'Paid' || payment.status === 'Failed' || payment.status === 'Refunded') {
+  // Failed attempts are re-checked with the gateway too, so a payment completed
+  // on a superseded checkout session can still be recovered through verify.
+  if (payment.status === 'Paid' || payment.status === 'Refunded') {
     return sendSuccess(res, toPaymentObject(payment), {
       message:
         payment.status === 'Paid'

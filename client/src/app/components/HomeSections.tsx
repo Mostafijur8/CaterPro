@@ -63,7 +63,7 @@ export default function HomeSections() {
 
   return (
     <>
-      <section className="container-page py-16 lg:py-20">
+      <section className="container-page py-16 lg:py-15">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="eyebrow">Featured services</p>
@@ -75,7 +75,10 @@ export default function HomeSections() {
         </div>
 
         {loading ? (
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3" aria-label="Loading featured packages">
+          <div
+            className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3"
+            aria-label="Loading featured packages"
+          >
             {[0, 1, 2].map((item) => (
               <div key={item} className="card overflow-hidden">
                 <div className="aspect-[4/3] animate-pulse bg-gray-100" />
@@ -90,12 +93,17 @@ export default function HomeSections() {
         ) : packages.length === 0 ? (
           <div className="card mt-8 p-10 text-center">
             <p className="font-semibold text-gray-800">No packages available yet</p>
-            <p className="mt-1 text-sm text-gray-500">Featured catering packages will appear here.</p>
+            <p className="mt-1 text-sm text-gray-500">
+              Featured catering packages will appear here.
+            </p>
           </div>
         ) : (
           <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
             {packages.map((item) => (
-              <article key={item._id} className="card group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md">
+              <article
+                key={item._id}
+                className="card group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md"
+              >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-orange-50">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -119,10 +127,15 @@ export default function HomeSections() {
                       <p className="text-[10px] text-gray-500 sm:text-xs">From</p>
                       <p className="text-sm font-bold text-orange-700 sm:text-base">
                         ৳{item.pricePerPerson}
-                        <span className="text-[10px] font-medium text-gray-500 sm:text-xs"> /person</span>
+                        <span className="text-[10px] font-medium text-gray-500 sm:text-xs">
+                          {' '}
+                          /person
+                        </span>
                       </p>
                     </div>
-                    <p className="text-[11px] text-gray-500 sm:text-xs">Min. {item.minGuests} guests</p>
+                    <p className="text-[11px] text-gray-500 sm:text-xs">
+                      Min. {item.minGuests} guests
+                    </p>
                   </div>
                   <Link
                     href={`/packages/${item._id}`}
@@ -165,8 +178,12 @@ export default function HomeSections() {
                     />
                   </div>
                   <div className="flex flex-1 flex-col p-3 sm:p-5">
-                    <h3 className="line-clamp-2 text-sm font-bold leading-snug text-gray-900 sm:text-lg">{category.name}</h3>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-600 sm:mt-1.5 sm:text-sm">{category.description}</p>
+                    <h3 className="line-clamp-2 text-sm font-bold leading-snug text-gray-900 sm:text-lg">
+                      {category.name}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-600 sm:mt-1.5 sm:text-sm">
+                      {category.description}
+                    </p>
                   </div>
                 </Link>
               ))
@@ -179,7 +196,9 @@ export default function HomeSections() {
         <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-stone-900 px-6 py-10 text-white sm:px-10 lg:flex-row lg:items-center">
           <div>
             <p className="text-sm font-semibold text-orange-300">Grow your catering business</p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Become a CaterPro Partner</h2>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+              Become a CaterPro Partner
+            </h2>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-gray-300">
               Reach more customers, manage bookings, and build a professional catering brand.
             </p>

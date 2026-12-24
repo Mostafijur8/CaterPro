@@ -12,6 +12,8 @@ import categoryRoutes from './routes/category.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import managerApplicationRoutes from './routes/managerApplication.routes.js';
 import { errorHandler, notFound } from './middleware/error.middleware.js';
+import { chatRouter } from './models/chat/caht.route.js';
+
 
 const app = express();
 
@@ -90,6 +92,7 @@ app.use('/api/contact-messages', contactRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/manager-applications', managerApplicationRoutes);
+app.use('/api/chat', chatRouter);
 
 // Health Check API
 app.get('/api/health', (_req, res) => {

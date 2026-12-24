@@ -10,12 +10,9 @@ const trustStats = [
 export default function Hero() {
   return (
     <section className="border-b border-orange-100 bg-[#fffbf7]">
-      <div className="container-page grid items-center gap-12 py-14 lg:grid-cols-2 lg:gap-16 lg:py-20">
+      <div className="container-page grid items-center gap-12 py-8 lg:grid-cols-2 lg:gap-16 lg:py-2">
         <div className="text-center lg:text-left">
-          <span className="eyebrow">
-            <span className="h-1.5 w-1.5 rounded-full bg-orange-600" />
-            Now booking for 2026 events
-          </span>
+
 
           <h1 className="mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight text-gray-900 sm:text-5xl lg:text-6xl">
             Exceptional catering for{' '}

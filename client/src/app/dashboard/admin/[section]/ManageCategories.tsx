@@ -1,6 +1,7 @@
 'use client';
 
 import { type FormEvent, useEffect, useState } from 'react';
+import Image from 'next/image';
 import DashboardIcon from '@/app/components/dashboard/icons';
 import ImageInput from '@/app/components/ImageInput';
 import StatusBadge from '@/app/components/dashboard/StatusBadge';
@@ -211,7 +212,14 @@ export default function ManageCategories() {
             {filtered.map((category) => (
               <article key={category._id} className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
                 {category.image ? (
-                  <img src={category.image} alt={category.name} className="h-36 w-full object-cover" />
+                  <Image
+                    src={category.image}
+                    alt={category.name}
+                    width={480}
+                    height={144}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                    className="h-36 w-full object-cover"
+                  />
                 ) : (
                   <div className="flex h-36 items-center justify-center bg-orange-50"><DashboardIcon name="tag" className="h-10 w-10 text-orange-400" /></div>
                 )}

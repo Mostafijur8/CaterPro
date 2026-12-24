@@ -78,6 +78,7 @@ const packageSchema = new Schema<IPackage>(
 );
 
 packageSchema.index({ isActive: 1, category: 1, pricePerPerson: 1 });
+packageSchema.index({ isActive: 1, createdAt: -1 });
 packageSchema.index({ manager: 1 });
 
 const Package: Model<IPackage> =

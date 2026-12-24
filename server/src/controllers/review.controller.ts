@@ -92,24 +92,19 @@ export const getPackageReviews = asyncHandler(async (req: Request, res: Response
     throw new AppError(400, 'Invalid packageId');
   }
 
-  const exists = await Package.exists({ _id: packageId, isActive: true });
-
-  if (!exists) {
-    throw new AppError(404, 'Package not found');
-  }
-
   const { page, limit } = parsePagination(req.query, { page: 1, limit: 10 });
+  const packageObjectId = new mongoose.Types.ObjectId(packageId);
 
-  const [reviews, total, summaryRows] = await Promise.all([
+  const [exists, reviews, summaryRows] = await Promise.all([
+    Package.exists({ _id: packageId, isActive: true }),
     Review.find({ packageId })
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .populate('userId', 'name image')
       .lean(),
-    Review.countDocuments({ packageId }),
     Review.aggregate([
-      { $match: { packageId: new mongoose.Types.ObjectId(packageId) } },
+      { $match: { packageId: packageObjectId } },
       {
         $group: {
           _id: null,
@@ -120,14 +115,19 @@ export const getPackageReviews = asyncHandler(async (req: Request, res: Response
     ]),
   ]);
 
+  if (!exists) {
+    throw new AppError(404, 'Package not found');
+  }
+
   const summary = summaryRows[0];
+  const total = summary?.reviewCount ?? 0;
 
   return sendSuccess(res, reviews, {
     pagination: buildPagination(page, limit, total),
     extra: {
       summary: {
         averageRating: summary ? Math.round(summary.averageRating * 10) / 10 : 0,
-        reviewCount: summary?.reviewCount ?? 0,
+        reviewCount: total,
       },
     },
   });
@@ -140,7 +140,7 @@ export const getReviewById = asyncHandler(async (req: Request, res: Response) =>
     throw new AppError(404, 'Review not found');
   }
 
-  const review = await Review.findById(id).populate(REVIEW_POPULATE);
+  const review = await Review.findById(id).populate(REVIEW_POPULATE).lean();
 
   if (!review) {
     throw new AppError(404, 'Review not found');

@@ -1,15 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import DashboardIcon, { type DashboardIconName } from '@/app/components/dashboard/icons';
 import { ColorfulBarChart, DonutChart } from '@/app/components/dashboard/DashboardCharts';
 import PayNowButton from '@/app/components/dashboard/PayNowButton';
 import StatusBadge from '@/app/components/dashboard/StatusBadge';
-import { authorizedFetch } from '@/app/lib/authorized-fetch';
 import { formatCurrency, isBookingAwaitingPayment } from '@/app/lib/payment-api';
 
-interface BookingRecord {
+export interface BookingRecord {
   _id: string;
   packageSnapshot?: { name?: string; pricePerPerson?: number };
   packageId?: { name?: string };
@@ -24,7 +23,7 @@ interface BookingRecord {
   managerId?: { name?: string };
 }
 
-interface PaymentRecord {
+export interface PaymentRecord {
   amount: number;
   status?: string;
   paymentStatus?: string;
@@ -36,46 +35,20 @@ function getPerPersonPrice(booking: BookingRecord) {
   return booking.pricePerPerson ?? booking.packageSnapshot?.pricePerPerson ?? 0;
 }
 
-export default function CustomerOverview({ firstName }: { firstName: string }) {
-  const [bookings, setBookings] = useState<BookingRecord[]>([]);
-  const [payments, setPayments] = useState<PaymentRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-
-    const load = async () => {
-      try {
-        const [bookingsRes, paymentsRes] = await Promise.all([
-          authorizedFetch('/api/bookings/my-bookings?limit=100', { cache: 'no-store' }),
-          authorizedFetch('/api/payments/history?limit=100', { cache: 'no-store' }),
-        ]);
-        const [bookingsJson, paymentsJson] = await Promise.all([
-          bookingsRes.json(),
-          paymentsRes.json(),
-        ]);
-        if (!bookingsRes.ok || !bookingsJson.success) {
-          throw new Error(bookingsJson.message || 'Could not load bookings');
-        }
-        if (!active) return;
-        setBookings(bookingsJson.data);
-        setPayments(paymentsJson.success ? paymentsJson.data : []);
-      } catch (loadError) {
-        if (active) {
-          setError(loadError instanceof Error ? loadError.message : 'Could not load overview');
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void load();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+export default function CustomerOverview({
+  firstName,
+  initialBookings,
+  initialPayments,
+  initialError = '',
+}: {
+  firstName: string;
+  initialBookings: BookingRecord[];
+  initialPayments: PaymentRecord[];
+  initialError?: string;
+}) {
+  const bookings = initialBookings;
+  const payments = initialPayments;
+  const [error, setError] = useState(initialError);
 
   const awaitingPaymentBookings = useMemo(
     () => bookings.filter((booking) => isBookingAwaitingPayment(booking)),
@@ -183,21 +156,7 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
         </div>
       )}
 
-      {loading ? (
-        <div
-          className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6"
-          aria-label="Loading summary"
-        >
-          {[0, 1, 2, 3, 4, 5].map((item) => (
-            <div
-              key={item}
-              className="h-20 animate-pulse rounded-xl border border-gray-200 bg-white sm:h-24"
-            />
-          ))}
-        </div>
-      ) : (
-        <>
-          <section aria-label="Booking summary">
+      <section aria-label="Booking summary">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6">
               {cards.map((stat) => (
                 <div
@@ -437,9 +396,7 @@ export default function CustomerOverview({ firstName }: { firstName: string }) {
                 </table>
               </div>
             )}
-          </section>
-        </>
-      )}
+      </section>
     </div>
   );
 }

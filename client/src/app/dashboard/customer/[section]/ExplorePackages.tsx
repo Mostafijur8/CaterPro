@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import DashboardIcon from '@/app/components/dashboard/icons';
 
@@ -286,9 +287,12 @@ export default function ExplorePackages() {
                 className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
               >
                 {item.images?.[0] ? (
-                  <img
+                  <Image
                     src={item.images[0]}
                     alt={item.name}
+                    width={640}
+                    height={192}
+                    sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 24vw"
                     className="h-32 w-full object-cover sm:h-48"
                   />
                 ) : (

@@ -1,9 +1,9 @@
 'use client';
 
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { authorizedFetch } from '@/app/lib/authorized-fetch';
 
-interface Application {
+export interface ManagerApplication {
   status: 'Pending' | 'Approved' | 'Rejected';
   businessName: string;
   phone: string;
@@ -11,25 +11,18 @@ interface Application {
   description: string;
 }
 
-export default function BecomeManager() {
+export default function BecomeManager({
+  initialRole = '',
+  initialApplication = null,
+}: {
+  initialRole?: string;
+  initialApplication?: ManagerApplication | null;
+}) {
   const [open, setOpen] = useState(false);
-  const [application, setApplication] = useState<Application | null>(null);
-  const [role, setRole] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [application, setApplication] = useState<ManagerApplication | null>(initialApplication);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    void authorizedFetch('/api/manager-applications/mine', { cache: 'no-store' })
-      .then(async (response) => {
-        const result = await response.json();
-        if (result.success) {
-          setRole(result.data.role);
-          setApplication(result.data.application);
-        }
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const role = initialRole;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -58,7 +51,6 @@ export default function BecomeManager() {
     }
   };
 
-  if (loading) return null;
   if (role === 'MANAGER' || role === 'CATERING_MANAGER') return null;
 
   return (

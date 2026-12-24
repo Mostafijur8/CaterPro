@@ -342,34 +342,29 @@ export const deleteUser = asyncHandler(async (req: Request, res: Response) => {
 export const getDashboardStats = asyncHandler(async (_req: Request, res: Response) => {
   const [
     usersByRole,
-    totalPackages,
-    activePackages,
+    packageSummaryRows,
     bookingsByStatus,
-    paidPayments,
-    pendingPayments,
+    paymentSummaryRows,
     reviewSummary,
     contactsByStatus,
   ] = await Promise.all([
     User.aggregate([{ $group: { _id: '$role', count: { $sum: 1 } } }]),
-    Package.countDocuments(),
-    Package.countDocuments({ isActive: true }),
-    Booking.aggregate([{ $group: { _id: '$bookingStatus', count: { $sum: 1 } } }]),
-    Payment.aggregate([
-      { $match: { status: 'Paid' } },
+    Package.aggregate([
       {
         $group: {
           _id: null,
-          totalRevenue: { $sum: '$amount' },
-          count: { $sum: 1 },
+          total: { $sum: 1 },
+          active: { $sum: { $cond: [{ $eq: ['$isActive', true] }, 1, 0] } },
         },
       },
     ]),
+    Booking.aggregate([{ $group: { _id: '$bookingStatus', count: { $sum: 1 } } }]),
     Payment.aggregate([
-      { $match: { status: 'Pending' } },
+      { $match: { status: { $in: ['Paid', 'Pending'] } } },
       {
         $group: {
-          _id: null,
-          pendingAmount: { $sum: '$amount' },
+          _id: '$status',
+          totalAmount: { $sum: '$amount' },
           count: { $sum: 1 },
         },
       },
@@ -400,8 +395,11 @@ export const getDashboardStats = asyncHandler(async (_req: Request, res: Respons
   const contactCounts: Record<string, number> = {};
   for (const row of contactsByStatus) contactCounts[row._id] = row.count;
 
-  const paid = paidPayments[0];
-  const pending = pendingPayments[0];
+  const packageSummary = packageSummaryRows[0];
+  const totalPackages = packageSummary?.total ?? 0;
+  const activePackages = packageSummary?.active ?? 0;
+  const paid = paymentSummaryRows.find((row) => row._id === 'Paid');
+  const pending = paymentSummaryRows.find((row) => row._id === 'Pending');
   const reviews = reviewSummary[0];
 
   return sendSuccess(res, {
@@ -425,9 +423,9 @@ export const getDashboardStats = asyncHandler(async (_req: Request, res: Respons
       cancelled: bookingCounts.Cancelled ?? 0,
     },
     payments: {
-      totalRevenue: paid?.totalRevenue ?? 0,
+      totalRevenue: paid?.totalAmount ?? 0,
       paidTransactions: paid?.count ?? 0,
-      pendingAmount: pending?.pendingAmount ?? 0,
+      pendingAmount: pending?.totalAmount ?? 0,
       pendingTransactions: pending?.count ?? 0,
     },
     reviews: {
@@ -445,47 +443,59 @@ export const getDashboardStats = asyncHandler(async (_req: Request, res: Respons
 });
 
 export const getRevenue = asyncHandler(async (_req: Request, res: Response) => {
-  const [totals, monthly, byMethod] = await Promise.all([
-    Payment.aggregate([
-      { $match: { status: 'Paid' } },
-      {
-        $group: {
-          _id: null,
-          totalRevenue: { $sum: '$amount' },
-          totalTransactions: { $sum: 1 },
-        },
-      },
-    ]),
-    Payment.aggregate([
-      { $match: { status: 'Paid' } },
-      {
-        $group: {
-          _id: {
-            $dateToString: {
-              format: '%Y-%m',
-              date: { $ifNull: ['$paidAt', '$createdAt'] },
+  const [aggregation] = await Payment.aggregate([
+    { $match: { status: 'Paid' } },
+    {
+      $facet: {
+        totals: [
+          {
+            $group: {
+              _id: null,
+              totalRevenue: { $sum: '$amount' },
+              totalTransactions: { $sum: 1 },
             },
           },
-          revenue: { $sum: '$amount' },
-          transactions: { $sum: 1 },
-        },
+        ],
+        monthly: [
+          {
+            $group: {
+              _id: {
+                $dateToString: {
+                  format: '%Y-%m',
+                  date: { $ifNull: ['$paidAt', '$createdAt'] },
+                },
+              },
+              revenue: { $sum: '$amount' },
+              transactions: { $sum: 1 },
+            },
+          },
+          { $sort: { _id: 1 } },
+        ],
+        byMethod: [
+          {
+            $group: {
+              _id: '$paymentMethod',
+              revenue: { $sum: '$amount' },
+              transactions: { $sum: 1 },
+            },
+          },
+          { $sort: { revenue: -1 } },
+        ],
       },
-      { $sort: { _id: 1 } },
-    ]),
-    Payment.aggregate([
-      { $match: { status: 'Paid' } },
-      {
-        $group: {
-          _id: '$paymentMethod',
-          revenue: { $sum: '$amount' },
-          transactions: { $sum: 1 },
-        },
-      },
-      { $sort: { revenue: -1 } },
-    ]),
+    },
   ]);
 
-  const total = totals[0];
+  const total = aggregation?.totals?.[0];
+  const monthly = (aggregation?.monthly ?? []) as Array<{
+    _id: string;
+    revenue: number;
+    transactions: number;
+  }>;
+  const byMethod = (aggregation?.byMethod ?? []) as Array<{
+    _id: string;
+    revenue: number;
+    transactions: number;
+  }>;
 
   return sendSuccess(res, {
     totalRevenue: total?.totalRevenue ?? 0,

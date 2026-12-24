@@ -1,6 +1,7 @@
 'use client';
 
 import { type FormEvent, useEffect, useState } from 'react';
+import Image from 'next/image';
 import DashboardIcon from '@/app/components/dashboard/icons';
 import ImageInput from '@/app/components/ImageInput';
 import StatusBadge from '@/app/components/dashboard/StatusBadge';
@@ -372,7 +373,14 @@ export default function ManagePackages() {
               <button type="button" onClick={() => setDetails(null)} className="rounded-lg px-3 py-2 text-sm font-semibold text-gray-500">Close</button>
             </div>
             {details.images?.[0] && (
-              <img src={details.images[0]} alt={details.name} className="mt-5 h-48 w-full rounded-xl object-cover" />
+              <Image
+                src={details.images[0]}
+                alt={details.name}
+                width={512}
+                height={192}
+                sizes="(max-width: 640px) 100vw, 464px"
+                className="mt-5 h-48 w-full rounded-xl object-cover"
+              />
             )}
             <p className="mt-5 text-sm leading-6 text-gray-600">{details.description}</p>
             <div className="mt-5 grid grid-cols-2 gap-3">

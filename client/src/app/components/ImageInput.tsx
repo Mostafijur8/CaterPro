@@ -1,10 +1,19 @@
 'use client';
 
 import { type ChangeEvent, useId, useState } from 'react';
+import Image from 'next/image';
 import { fileToImageDataUrl, isImageDataUrl } from '@/app/lib/image-utils';
 import ProfileAvatar from './ProfileAvatar';
 
 type ImageSourceMode = 'url' | 'upload';
+
+function isPreviewableImageSource(value: string) {
+  return (
+    value.startsWith('/') ||
+    value.startsWith('data:image/') ||
+    /^https?:\/\//i.test(value)
+  );
+}
 
 interface ImageInputProps {
   label: string;
@@ -194,13 +203,16 @@ export default function ImageInput({
           <ProfileAvatar name={fallbackName} image={value || null} size="lg" />
         </div>
       ) : (
-        value && (
+        value &&
+        isPreviewableImageSource(value) && (
           <div className="mt-3 flex min-h-48 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50 p-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={value}
               alt={`${label} preview`}
-              className="max-h-64 w-full object-contain"
+              width={640}
+              height={256}
+              sizes="(max-width: 640px) 100vw, 640px"
+              className="h-auto max-h-64 w-full object-contain"
             />
           </div>
         )

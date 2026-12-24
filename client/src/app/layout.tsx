@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import AppShell from "./components/AppShell";
+import Footer from "./components/Footer";
+import Navbar from "./components/Navbar";
 import ToastProvider from "./components/ToastProvider";
 import ConfirmProvider from "./components/dashboard/ConfirmProvider";
 
@@ -29,7 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <ToastProvider>
           <ConfirmProvider>
-            <AppShell>{children}</AppShell>
+            <AppShell navbar={<Navbar />} footer={<Footer />}>
+              {children}
+            </AppShell>
           </ConfirmProvider>
         </ToastProvider>
       </body>

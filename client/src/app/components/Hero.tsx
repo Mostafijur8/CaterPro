@@ -63,7 +63,7 @@ export default function Hero() {
               src="/images/hero-catering.jpg"
               alt="Chef carefully plating a gourmet dish under warm lights"
               fill
-              priority
+              preload
               sizes="(max-width: 1024px) 100vw, 50vw"
               className="object-cover"
             />

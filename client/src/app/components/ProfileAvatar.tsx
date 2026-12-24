@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import Image from 'next/image';
 
 interface ProfileAvatarProps {
   name?: string | null;
@@ -14,6 +15,20 @@ const SIZE_CLASSES = {
   md: 'h-10 w-10',
   lg: 'h-40 w-40 sm:h-48 sm:w-48',
 };
+
+const SIZE_PIXELS = {
+  sm: 36,
+  md: 40,
+  lg: 192,
+};
+
+function isRenderableImageSource(value: string) {
+  return (
+    value.startsWith('/') ||
+    value.startsWith('data:image/') ||
+    /^https?:\/\//i.test(value)
+  );
+}
 
 function getInitials(name?: string | null) {
   const initials = (name ?? '')
@@ -32,22 +47,27 @@ export default function ProfileAvatar({
   size = 'sm',
   className = '',
 }: ProfileAvatarProps) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const hasImage = Boolean(image?.trim()) && !imageFailed;
-
-  useEffect(() => setImageFailed(false), [image]);
+  const normalizedImage = image?.trim() || '';
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const hasImage =
+    Boolean(normalizedImage) &&
+    isRenderableImageSource(normalizedImage) &&
+    failedSrc !== normalizedImage;
 
   const sizeClass = SIZE_CLASSES[size];
+  const pixelSize = SIZE_PIXELS[size];
 
   if (hasImage) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={image!.trim()}
+      <Image
+        src={normalizedImage}
         alt=""
+        width={pixelSize}
+        height={pixelSize}
+        sizes={`${pixelSize}px`}
         className={`${sizeClass} block aspect-square shrink-0 overflow-hidden rounded-full border-2 border-white object-cover object-center shadow-md ${className}`}
         style={{ objectFit: 'cover', objectPosition: 'center' }}
-        onError={() => setImageFailed(true)}
+        onError={() => setFailedSrc(normalizedImage)}
         referrerPolicy="no-referrer"
       />
     );

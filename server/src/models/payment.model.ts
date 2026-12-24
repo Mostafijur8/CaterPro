@@ -111,6 +111,8 @@ paymentSchema.set('toObject', { virtuals: true });
 paymentSchema.index({ createdAt: -1 });
 paymentSchema.index({ status: 1, createdAt: -1 });
 paymentSchema.index({ bookingId: 1, status: 1 });
+paymentSchema.index({ customerId: 1, createdAt: -1 });
+paymentSchema.index({ managerId: 1, createdAt: -1 });
 
 // A booking can have at most one successful (Paid) payment.
 paymentSchema.index(

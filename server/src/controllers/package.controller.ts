@@ -19,6 +19,9 @@ import {
 import { normalizeRole } from '../utils/roles.js';
 import { createPackageSchema, updatePackageSchema } from '../validators/package.validator.js';
 
+const PACKAGE_FIELDS =
+  'name description category pricePerPerson minGuests images menuItems additionalInfo isActive manager createdAt updatedAt';
+
 const SORT_OPTIONS: Record<string, Record<string, 1 | -1>> = {
   default: { createdAt: -1 },
   newest: { createdAt: -1 },
@@ -103,7 +106,7 @@ export const getPackages = asyncHandler(async (req: Request, res: Response) => {
   }
 
   const [packages, total] = await Promise.all([
-    Package.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
+    Package.find(filter).select(PACKAGE_FIELDS).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
     Package.countDocuments(filter),
   ]);
 
@@ -119,7 +122,21 @@ export const getPackageById = asyncHandler(async (req: Request, res: Response) =
     throw new AppError(404, 'Package not found');
   }
 
-  const existingPackage = await Package.findById(id);
+  const packageId = new mongoose.Types.ObjectId(id);
+
+  const [existingPackage, reviewRows] = await Promise.all([
+    Package.findById(packageId).select(PACKAGE_FIELDS).lean(),
+    Review.aggregate([
+      { $match: { packageId } },
+      {
+        $group: {
+          _id: null,
+          averageRating: { $avg: '$rating' },
+          reviewCount: { $sum: 1 },
+        },
+      },
+    ]),
+  ]);
 
   if (!existingPackage) {
     throw new AppError(404, 'Package not found');
@@ -134,21 +151,14 @@ export const getPackageById = asyncHandler(async (req: Request, res: Response) =
     }
   }
 
-  await existingPackage.populate('manager', 'name email phone');
-
-  const [reviewSummary] = await Review.aggregate([
-    { $match: { packageId: existingPackage._id } },
-    {
-      $group: {
-        _id: null,
-        averageRating: { $avg: '$rating' },
-        reviewCount: { $sum: 1 },
-      },
-    },
-  ]);
+  const manager = existingPackage.manager
+    ? await User.findById(existingPackage.manager).select('name email phone').lean()
+    : null;
+  const reviewSummary = reviewRows[0];
 
   const packageData = {
-    ...existingPackage.toObject(),
+    ...existingPackage,
+    manager: manager ?? null,
     rating: reviewSummary ? Math.round(reviewSummary.averageRating * 10) / 10 : 0,
     reviewCount: reviewSummary?.reviewCount ?? 0,
   };

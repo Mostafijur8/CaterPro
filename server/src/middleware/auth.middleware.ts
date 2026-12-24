@@ -108,6 +108,13 @@ async function resolveAuthUser(req: Request): Promise<AuthUser | null> {
  * continues as an anonymous request.
  */
 export async function optionalAuth(req: Request, res: Response, next: NextFunction) {
+  // Anonymous public requests carry no credentials at all; skip the session
+  // lookup (and its auth/database overhead) when there is nothing to resolve.
+  if (!req.headers.authorization && !req.headers.cookie) {
+    next();
+    return;
+  }
+
   try {
     const user = req.headers.authorization
       ? await resolveBearerUser(req)

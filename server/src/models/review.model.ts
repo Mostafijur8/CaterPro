@@ -43,6 +43,7 @@ const reviewSchema = new Schema<IReview>(
 
 // One review per user per package.
 reviewSchema.index({ packageId: 1, userId: 1 }, { unique: true });
+reviewSchema.index({ packageId: 1, createdAt: -1 });
 reviewSchema.index({ createdAt: -1 });
 
 const Review: Model<IReview> =

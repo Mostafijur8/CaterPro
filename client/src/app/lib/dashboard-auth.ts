@@ -1,12 +1,19 @@
+import { cache } from 'react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getAuth } from './auth';
 import { getDashboardPath } from './auth-utils';
 import { normalizeDashboardRole, type DashboardRole } from './dashboard-nav';
 
-export async function getDashboardSession() {
+// Layout and page components both resolve the dashboard session in the same
+// request. React request memoization ensures Better Auth runs only once.
+const getRequestSession = cache(async () => {
   const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  return auth.api.getSession({ headers: await headers() });
+});
+
+export async function getDashboardSession() {
+  const session = await getRequestSession();
 
   if (!session) {
     redirect('/login?redirect=%2Fdashboard');

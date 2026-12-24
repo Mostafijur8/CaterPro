@@ -17,12 +17,16 @@ import {
 import { normalizeRole } from '../utils/roles.js';
 import { createCategorySchema, updateCategorySchema } from '../validators/category.validator.js';
 
-async function buildCategoryList(includeInactive: boolean) {
-  await ensureDefaultCategories();
+const CATEGORY_FIELDS = 'name slug description image isActive createdAt updatedAt';
 
+async function queryCategories(filter: Record<string, unknown>) {
+  return Category.find(filter).select(CATEGORY_FIELDS).sort({ name: 1 }).lean();
+}
+
+async function buildCategoryList(includeInactive: boolean) {
   const filter = includeInactive ? {} : { isActive: true };
-  const [categories, packageCounts] = await Promise.all([
-    Category.find(filter).sort({ name: 1 }).lean(),
+  const [initialCategories, packageCounts] = await Promise.all([
+    queryCategories(filter),
     Package.aggregate([
       {
         $group: {
@@ -35,6 +39,15 @@ async function buildCategoryList(includeInactive: boolean) {
       },
     ]),
   ]);
+
+  let categories = initialCategories;
+
+  // Seed built-in categories only when the collection has no rows yet, avoiding
+  // an extra count query on every public /api/categories request.
+  if (categories.length === 0) {
+    await ensureDefaultCategories();
+    categories = await queryCategories(filter);
+  }
 
   const countsByCategory = new Map(
     packageCounts.map((row) => [String(row._id).trim().toLowerCase(), row]),
@@ -117,24 +130,40 @@ export const getAdminCategories = asyncHandler(async (_req: Request, res: Respon
 });
 
 export const getCategoryById = asyncHandler(async (req: Request, res: Response) => {
-  await ensureDefaultCategories();
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'Category not found');
+  }
 
   const isAdmin = req.user ? normalizeRole(req.user.role) === 'ADMIN' : false;
-  const category = await findCategoryById(getParam(req, 'id'));
+  const category = await Category.findById(id).select(CATEGORY_FIELDS).lean();
+
+  if (!category) {
+    throw new AppError(404, 'Category not found');
+  }
 
   if (!category.isActive && !isAdmin) {
     throw new AppError(404, 'Category not found');
   }
 
-  const [packageCount, activePackageCount] = await Promise.all([
-    Package.countDocuments({ category: category.name }),
-    Package.countDocuments({ category: category.name, isActive: true }),
+  const [counts] = await Package.aggregate([
+    { $match: { category: category.name } },
+    {
+      $group: {
+        _id: null,
+        packageCount: { $sum: 1 },
+        activePackageCount: {
+          $sum: { $cond: [{ $eq: ['$isActive', true] }, 1, 0] },
+        },
+      },
+    },
   ]);
 
   return sendSuccess(res, {
-    ...category.toObject(),
-    packageCount,
-    activePackageCount,
+    ...category,
+    packageCount: counts?.packageCount ?? 0,
+    activePackageCount: counts?.activePackageCount ?? 0,
   });
 });
 
@@ -193,17 +222,25 @@ export const updateCategory = asyncHandler(async (req: Request, res: Response) =
     );
   }
 
-  const [packageCount, activePackageCount] = await Promise.all([
-    Package.countDocuments({ category: category.name }),
-    Package.countDocuments({ category: category.name, isActive: true }),
+  const [counts] = await Package.aggregate([
+    { $match: { category: category.name } },
+    {
+      $group: {
+        _id: null,
+        packageCount: { $sum: 1 },
+        activePackageCount: {
+          $sum: { $cond: [{ $eq: ['$isActive', true] }, 1, 0] },
+        },
+      },
+    },
   ]);
 
   return sendSuccess(
     res,
     {
       ...category.toObject(),
-      packageCount,
-      activePackageCount,
+      packageCount: counts?.packageCount ?? 0,
+      activePackageCount: counts?.activePackageCount ?? 0,
     },
     { message: 'Category updated successfully' },
   );

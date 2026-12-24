@@ -2,6 +2,16 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  images: {
+    // Administrators can paste arbitrary http(s) image URLs when creating
+    // packages/categories, so allow remote hosts while still letting Next.js
+    // optimize, resize and cache the images. Private network IPs remain blocked
+    // by Next.js image optimization defaults.
+    remotePatterns: [
+      { protocol: "https", hostname: "**" },
+      { protocol: "http", hostname: "**" },
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {

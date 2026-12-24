@@ -2,19 +2,25 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import Navbar from './Navbar';
-import Footer from './Footer';
 
-export default function AppShell({ children }: { children: ReactNode }) {
+export default function AppShell({
+  children,
+  navbar,
+  footer,
+}: {
+  children: ReactNode;
+  navbar: ReactNode;
+  footer: ReactNode;
+}) {
   const pathname = usePathname();
   const isDashboard = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
 
   return (
     <>
       <span id="top" />
-      {!isDashboard && <Navbar />}
+      {!isDashboard && navbar}
       {children}
-      {!isDashboard && <Footer />}
+      {!isDashboard && footer}
     </>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import Image from 'next/image';
 import DashboardIcon from '@/app/components/dashboard/icons';
 import ImageInput from '@/app/components/ImageInput';
 import { useConfirm } from '@/app/components/dashboard/ConfirmProvider';
@@ -503,8 +504,13 @@ export default function ManagePackages() {
             >
               <div className="relative h-32 bg-gray-100 sm:h-44">
                 {item.images?.[0] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.images[0]} alt="" className="h-full w-full object-cover" />
+                  <Image
+                    src={item.images[0]}
+                    alt=""
+                    fill
+                    sizes="(max-width: 640px) 50vw, 33vw"
+                    className="object-cover"
+                  />
                 ) : (
                   <div className="flex h-full items-center justify-center text-gray-400">
                     <DashboardIcon name="box" className="h-8 w-8 sm:h-10 sm:w-10" />

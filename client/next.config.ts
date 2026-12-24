@@ -69,6 +69,14 @@ const nextConfig: NextConfig = {
         destination: `${apiUrl}/api/contact`,
       },
       {
+        source: "/api/chat",
+        destination: `${apiUrl}/api/chat`,
+      },
+      {
+        source: "/api/chat/:path*",
+        destination: `${apiUrl}/api/chat/:path*`,
+      },
+      {
         source: "/api/reviews",
         destination: `${apiUrl}/api/reviews`,
       },

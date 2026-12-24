@@ -14,7 +14,8 @@ export type DashboardIconName =
   | 'receipt'
   | 'menu'
   | 'close'
-  | 'logout';
+  | 'logout'
+  | 'chat';
 
 const icons: Record<DashboardIconName, ReactNode> = {
   overview: (
@@ -87,6 +88,12 @@ const icons: Record<DashboardIconName, ReactNode> = {
     <>
       <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
       <path d="M15 8l4 4-4 4M19 12H9" />
+    </>
+  ),
+  chat: (
+    <>
+      <path d="M21 12a8 8 0 0 1-8 8H8l-5 2 1.7-5A8 8 0 1 1 21 12Z" />
+      <path d="M8 12h.01M12 12h.01M16 12h.01" />
     </>
   ),
 };

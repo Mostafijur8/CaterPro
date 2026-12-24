@@ -12,6 +12,7 @@ import {
 } from '@/app/lib/dashboard-nav';
 import DashboardIcon from './icons';
 import ProfileAvatar from '../ProfileAvatar';
+import AiChatWidget from './AiChatWidget';
 
 export interface DashboardUser {
   name: string;
@@ -273,6 +274,7 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
 
         <main className="flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">{children}</main>
       </div>
+      <AiChatWidget />
     </div>
   );
 }

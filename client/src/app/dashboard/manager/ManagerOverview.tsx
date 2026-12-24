@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import DashboardIcon, { type DashboardIconName } from '@/app/components/dashboard/icons';
 import { ColorfulBarChart, DonutChart } from '@/app/components/dashboard/DashboardCharts';
 import { authorizedFetch } from '@/app/lib/authorized-fetch';
+import { isBookingAwaitingPayment } from '@/app/lib/payment-api';
 
 interface Stats {
   packages: number;
@@ -37,9 +38,13 @@ export default function ManagerOverview() {
         if (!packages.success) throw new Error(packages.message || 'Could not load packages');
         if (!bookings.success) throw new Error(bookings.message || 'Could not load bookings');
 
-        const bookingRows = bookings.data as Array<{ bookingStatus: string; paymentStatus: string }>;
+        const bookingRows = bookings.data as Array<{
+          bookingStatus: string;
+          paymentStatus: string;
+          awaitingPayment?: boolean;
+        }>;
         const paymentRows = payments.success
-          ? (payments.data as Array<{ paymentStatus: string; amount: number }>)
+          ? (payments.data as Array<{ status?: string; paymentStatus?: string; amount: number }>)
           : [];
 
         setStats({
@@ -47,11 +52,9 @@ export default function ManagerOverview() {
           requests: bookingRows.filter((item) => item.bookingStatus === 'Pending').length,
           confirmed: bookingRows.filter((item) => item.bookingStatus === 'Confirmed').length,
           completed: bookingRows.filter((item) => item.bookingStatus === 'Completed').length,
-          awaitingPayment: bookingRows.filter(
-            (item) => item.bookingStatus === 'Completed' && item.paymentStatus !== 'Paid',
-          ).length,
+          awaitingPayment: bookingRows.filter((item) => isBookingAwaitingPayment(item)).length,
           revenue: paymentRows
-            .filter((item) => item.paymentStatus === 'Paid')
+            .filter((item) => (item.status ?? item.paymentStatus) === 'Paid')
             .reduce((sum, item) => sum + item.amount, 0),
           byStatus: BOOKING_STATUSES.map((status) => ({
             label: status,

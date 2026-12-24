@@ -79,7 +79,7 @@ export default function AiChatWidget() {
   return (
     <>
       {open && (
-        <section className="fixed right-4 top-36 z-[70] flex h-[520px] max-h-[calc(100vh-10rem)] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-2xl sm:right-6">
+        <section className="fixed bottom-20 right-4 z-[70] flex h-[520px] max-h-[calc(100vh-7rem)] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-2xl sm:right-6">
           <header className="flex items-center justify-between bg-orange-600 px-4 py-3 text-white">
             <div>
               <h2 className="text-sm font-bold">CaterPro AI Assistant</h2>
@@ -151,7 +151,7 @@ export default function AiChatWidget() {
           setOpen((current) => !current);
           window.setTimeout(() => inputRef.current?.focus(), 100);
         }}
-        className="fixed right-4 top-20 z-[70] hidden h-12 items-center gap-2 rounded-full bg-orange-600 px-4 text-sm font-bold text-white shadow-xl transition hover:scale-105 hover:bg-orange-700 sm:flex sm:right-6"
+        className="fixed bottom-4 right-4 z-[70] flex h-12 items-center gap-2 rounded-full bg-orange-600 px-4 text-sm font-bold text-white shadow-xl transition hover:scale-105 hover:bg-orange-700 sm:bottom-6 sm:right-6"
         aria-label={open ? 'Close AI assistant' : 'Open AI assistant'}
       >
         <DashboardIcon name={open ? 'close' : 'chat'} className="h-5 w-5" />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { authorizedFetch } from '@/app/lib/authorized-fetch';
 import DashboardIcon from './icons';
 
@@ -20,6 +20,17 @@ export default function AiChatWidget() {
     },
   ]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = messagesRef.current;
+    if (container) {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
+  }, [messages, sending]);
 
   const sendMessage = async () => {
     const trimmed = question.trim();
@@ -78,7 +89,11 @@ export default function AiChatWidget() {
             </button>
           </header>
 
-          <div className="flex-1 space-y-3 overflow-y-auto bg-[#fffbf7] p-3" aria-live="polite">
+          <div
+            ref={messagesRef}
+            className="flex-1 space-y-3 overflow-y-auto bg-[#fffbf7] p-3"
+            aria-live="polite"
+          >
             {messages.map((message, index) => (
               <div
                 key={`${message.role}-${index}`}

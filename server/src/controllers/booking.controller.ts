@@ -21,6 +21,7 @@ import {
   validate,
 } from '../utils/http.js';
 import { calculateBookingTotal } from '../utils/pricing.js';
+import { generateQuotationPdf } from '../utils/quotationPdf.js';
 import { normalizeRole } from '../utils/roles.js';
 import {
   createBookingSchema,
@@ -106,16 +107,16 @@ function canManageBooking(booking: { managerId: unknown }, user: { id: string; r
   return false;
 }
 
-async function applyStatusTransition(booking: InstanceType<typeof Booking>, nextStatus: BookingStatus) {
+async function applyStatusTransition(
+  booking: InstanceType<typeof Booking>,
+  nextStatus: BookingStatus,
+) {
   const currentStatus = booking.bookingStatus;
 
   if (nextStatus === currentStatus) return;
 
   if (!ALLOWED_TRANSITIONS[currentStatus].includes(nextStatus)) {
-    throw new AppError(
-      400,
-      `Cannot change booking status from ${currentStatus} to ${nextStatus}`,
-    );
+    throw new AppError(400, `Cannot change booking status from ${currentStatus} to ${nextStatus}`);
   }
 
   booking.bookingStatus = nextStatus;
@@ -268,7 +269,9 @@ export const getManagerBookings = asyncHandler(async (req: Request, res: Respons
     const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const matchingCustomers = await User.find({
       name: { $regex: escaped, $options: 'i' },
-    }).select('_id').lean();
+    })
+      .select('_id')
+      .lean();
     filter.customerId = {
       $in: matchingCustomers.map((user) => new mongoose.Types.ObjectId(String(user._id))),
     };
@@ -357,7 +360,8 @@ export const updateBooking = asyncHandler(async (req: Request, res: Response) =>
   if (data.eventType !== undefined) booking.eventType = data.eventType;
   if (data.eventDate !== undefined) booking.eventDate = data.eventDate;
   if (data.eventLocation !== undefined) booking.eventLocation = data.eventLocation;
-  if (data.specialRequirements !== undefined) booking.specialRequirements = data.specialRequirements;
+  if (data.specialRequirements !== undefined)
+    booking.specialRequirements = data.specialRequirements;
 
   if (data.guestCount !== undefined) {
     booking.guestCount = data.guestCount;
@@ -542,10 +546,7 @@ export const deleteBooking = asyncHandler(async (req: Request, res: Response) =>
     throw new AppError(409, 'Bookings with paid or refunded payments cannot be deleted');
   }
 
-  if (
-    role !== 'ADMIN' &&
-    !['Pending', 'Rejected', 'Cancelled'].includes(booking.bookingStatus)
-  ) {
+  if (role !== 'ADMIN' && !['Pending', 'Rejected', 'Cancelled'].includes(booking.bookingStatus)) {
     throw new AppError(
       400,
       'Only pending, rejected, or cancelled bookings can be deleted by customers',
@@ -560,9 +561,119 @@ export const deleteBooking = asyncHandler(async (req: Request, res: Response) =>
     booking.deleteOne(),
   ]);
 
-  return sendSuccess(
-    res,
-    { _id: booking._id },
-    { message: 'Booking deleted successfully' },
+  return sendSuccess(res, { _id: booking._id }, { message: 'Booking deleted successfully' });
+});
+
+const APPROVED_QUOTATION_STATUSES = new Set<string>([
+  'Confirmed',
+  'Preparation',
+  'In Progress',
+  'Completed',
+]);
+
+export const downloadBookingQuotation = asyncHandler(async (req: Request, res: Response) => {
+  const user = req.user!;
+  const id = getParam(req, 'id');
+
+  if (!isValidObjectId(id)) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const booking = await Booking.findById(id)
+    .populate([
+      {
+        path: 'packageId',
+        select: 'name description category pricePerPerson minGuests menuItems',
+      },
+      { path: 'customerId', select: 'name email phone' },
+      { path: 'managerId', select: 'name email phone businessName' },
+    ])
+    .lean();
+
+  if (!booking) {
+    throw new AppError(404, 'Booking not found');
+  }
+
+  const role = normalizeRole(user.role);
+  const isCustomer = refId(booking.customerId) === user.id;
+  const isManager = canManageBooking(booking, user);
+
+  if (role !== 'ADMIN' && !isCustomer && !isManager) {
+    throw new AppError(403, 'You do not have permission to download this quotation');
+  }
+
+  if (!APPROVED_QUOTATION_STATUSES.has(booking.bookingStatus)) {
+    throw new AppError(
+      400,
+      'Quotation PDF is only available after the booking has been approved (Confirmed or later).',
+    );
+  }
+
+  const settledPayment = await Payment.findOne({
+    bookingId: booking._id,
+    status: { $in: ['Paid', 'Refunded'] },
+  })
+    .sort({ createdAt: -1 })
+    .select('transactionId')
+    .lean();
+
+  const populatedPackage =
+    booking.packageId && typeof booking.packageId === 'object'
+      ? (booking.packageId as unknown as {
+          name?: string;
+          description?: string;
+          category?: string;
+          menuItems?: unknown[];
+        })
+      : null;
+
+  const populatedCustomer =
+    booking.customerId && typeof booking.customerId === 'object'
+      ? (booking.customerId as unknown as { name?: string; email?: string; phone?: string })
+      : null;
+
+  const populatedManager =
+    booking.managerId && typeof booking.managerId === 'object'
+      ? (booking.managerId as unknown as {
+          name?: string;
+          email?: string;
+          phone?: string;
+          businessName?: string;
+        })
+      : null;
+
+  const pdfBuffer = generateQuotationPdf({
+    bookingId: String(booking._id),
+    issueDate: new Date(),
+    bookingStatus: booking.bookingStatus,
+    paymentStatus: booking.paymentStatus,
+    transactionId: settledPayment?.transactionId,
+    eventType: booking.eventType,
+    eventDate: new Date(booking.eventDate),
+    eventLocation: booking.eventLocation,
+    guestCount: booking.guestCount,
+    specialRequirements: booking.specialRequirements,
+    packageName: booking.packageSnapshot?.name || populatedPackage?.name || 'Catering Package',
+    packageCategory: booking.packageSnapshot?.category || populatedPackage?.category,
+    packageDescription: booking.packageSnapshot?.description || populatedPackage?.description,
+    pricePerPerson: booking.pricePerPerson,
+    totalAmount: booking.totalAmount,
+    menuItems: (populatedPackage?.menuItems ?? []) as Array<
+      string | { name?: string; description?: string; foodCategory?: string }
+    >,
+    customer: populatedCustomer,
+    manager: populatedManager,
+  });
+
+  const shortId = String(booking._id).slice(-8).toLowerCase();
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="caterpro-quotation-${shortId}.pdf"`,
   );
+  res.setHeader('Content-Length', String(pdfBuffer.length));
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  return res.status(200).send(pdfBuffer);
 });

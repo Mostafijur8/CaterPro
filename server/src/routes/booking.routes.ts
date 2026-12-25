@@ -4,6 +4,7 @@ import {
   cancelBooking,
   createBooking,
   deleteBooking,
+  downloadBookingQuotation,
   getBookingById,
   getManagerBookings,
   getMyBookings,
@@ -25,6 +26,7 @@ router.get('/manager', requireAuth, requireRole('MANAGER', 'ADMIN'), getManagerB
 router.get('/', requireAuth, requireRole('MANAGER', 'ADMIN'), getManagerBookings);
 
 // Shared (ownership enforced in controllers)
+router.get('/:id/quotation', requireAuth, downloadBookingQuotation);
 router.get('/:id', requireAuth, getBookingById);
 router.patch('/:id', requireAuth, updateBooking);
 router.patch('/:id/cancel', requireAuth, cancelBooking);

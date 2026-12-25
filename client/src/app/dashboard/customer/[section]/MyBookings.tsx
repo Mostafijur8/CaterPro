@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import DownloadQuotationButton, {
+  isQuotationDownloadable,
+} from '@/app/components/dashboard/DownloadQuotationButton';
 import DashboardIcon from '@/app/components/dashboard/icons';
 import PayNowButton from '@/app/components/dashboard/PayNowButton';
 import StatusBadge from '@/app/components/dashboard/StatusBadge';
@@ -148,8 +151,8 @@ export default function MyBookings() {
         <p className="text-sm font-medium text-orange-100">Customer Dashboard</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">My Bookings</h2>
         <p className="mt-2 text-sm text-orange-50">
-          Track your catering requests, event details, and pay confirmed bookings securely
-          online via SSLCommerz (bKash, Nagad, cards &amp; more).
+          Track your catering requests, event details, and pay confirmed bookings securely online
+          via SSLCommerz (bKash, Nagad, cards &amp; more).
         </p>
       </section>
 
@@ -243,9 +246,7 @@ export default function MyBookings() {
                               booking.packageId?.name ||
                               'Catering package'}
                           </p>
-                          <p className="mt-0.5 text-xs text-gray-400">
-                            #{booking._id.slice(-8)}
-                          </p>
+                          <p className="mt-0.5 text-xs text-gray-400">#{booking._id.slice(-8)}</p>
                         </td>
                         <td className="px-5 py-4 text-gray-600">
                           {booking.managerId?.name || 'Unknown'}
@@ -276,6 +277,14 @@ export default function MyBookings() {
                             >
                               View
                             </Link>
+                            {isQuotationDownloadable(booking.bookingStatus) && (
+                              <DownloadQuotationButton
+                                bookingId={booking._id}
+                                label="PDF"
+                                variant="compact"
+                                onError={setError}
+                              />
+                            )}
                             {awaiting && (
                               <PayNowButton bookingId={booking._id} onError={setError} />
                             )}
@@ -333,9 +342,7 @@ export default function MyBookings() {
                       </div>
                       <div className="min-w-0">
                         <dt className="text-gray-400">Guests</dt>
-                        <dd className="mt-0.5 font-medium text-gray-700">
-                          {booking.guestCount}
-                        </dd>
+                        <dd className="mt-0.5 font-medium text-gray-700">{booking.guestCount}</dd>
                       </div>
                       <div className="min-w-0">
                         <dt className="text-gray-400">Per person</dt>
@@ -364,6 +371,14 @@ export default function MyBookings() {
                       >
                         View
                       </Link>
+                      {isQuotationDownloadable(booking.bookingStatus) && (
+                        <DownloadQuotationButton
+                          bookingId={booking._id}
+                          label="PDF"
+                          variant="compact"
+                          onError={setError}
+                        />
+                      )}
                       {awaiting && <PayNowButton bookingId={booking._id} onError={setError} />}
                       {booking.bookingStatus === 'Pending' && (
                         <button

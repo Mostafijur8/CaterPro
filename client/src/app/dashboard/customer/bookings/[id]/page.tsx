@@ -3,6 +3,9 @@
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import DownloadQuotationButton, {
+  isQuotationDownloadable,
+} from '@/app/components/dashboard/DownloadQuotationButton';
 import PayNowButton from '@/app/components/dashboard/PayNowButton';
 import PaymentFeedback from '@/app/components/dashboard/PaymentFeedback';
 import StatusBadge from '@/app/components/dashboard/StatusBadge';
@@ -90,9 +93,7 @@ function CustomerBookingDetailsContent() {
         if (!active) return;
 
         setBooking(result.data);
-        setLatestPayment(
-          payments.find((payment) => getPaymentBookingId(payment) === id) ?? null,
-        );
+        setLatestPayment(payments.find((payment) => getPaymentBookingId(payment) === id) ?? null);
       } catch (loadError) {
         if (active) {
           setError(loadError instanceof Error ? loadError.message : 'Could not load booking');
@@ -234,9 +235,7 @@ function CustomerBookingDetailsContent() {
               </p>
               <p className="flex justify-between gap-3 border-t pt-3">
                 <span className="text-gray-500">Total amount</span>
-                <b className="text-lg text-orange-600">
-                  {formatCurrency(booking.totalAmount)}
-                </b>
+                <b className="text-lg text-orange-600">{formatCurrency(booking.totalAmount)}</b>
               </p>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-gray-500">Payment status</span>
@@ -259,6 +258,14 @@ function CustomerBookingDetailsContent() {
                 )}
               </div>
             </div>
+
+            {isQuotationDownloadable(booking.bookingStatus) && (
+              <DownloadQuotationButton
+                bookingId={booking._id}
+                onError={setPaymentError}
+                className="mt-4 w-full"
+              />
+            )}
 
             {awaitingPayment && (
               <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 p-3">

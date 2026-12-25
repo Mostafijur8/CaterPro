@@ -30,13 +30,15 @@ import {
   validateSslcommerzTransaction,
 } from '../utils/paymentGateway.js';
 import { calculateBookingTotal } from '../utils/pricing.js';
+import { notifyPaymentCompleted } from '../services/email.service.js';
 import { normalizeRole } from '../utils/roles.js';
 import { createPaymentSchema, verifyPaymentSchema } from '../validators/payment.validator.js';
 
 const PAYMENT_POPULATE = [
   {
     path: 'bookingId',
-    select: 'eventType eventDate eventLocation guestCount totalAmount bookingStatus packageSnapshot',
+    select:
+      'eventType eventDate eventLocation guestCount totalAmount bookingStatus packageSnapshot',
   },
   { path: 'customerId', select: 'name email phone' },
   { path: 'managerId', select: 'name email phone' },
@@ -124,9 +126,9 @@ function toFiniteNumber(value: unknown): number | null {
 function isDuplicateKeyError(error: unknown): boolean {
   return Boolean(
     error &&
-      typeof error === 'object' &&
-      'code' in error &&
-      (error as { code?: unknown }).code === 11000,
+    typeof error === 'object' &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 11000,
   );
 }
 
@@ -190,10 +192,7 @@ function gatewayDetailsMatch(payment: PaymentDocument, raw: Record<string, unkno
   return true;
 }
 
-async function completePayment(
-  payment: PaymentDocument,
-  gatewayResponse: Record<string, unknown>,
-) {
+async function completePayment(payment: PaymentDocument, gatewayResponse: Record<string, unknown>) {
   if (payment.status === 'Paid') return payment;
 
   // Failed attempts can still be promoted when the gateway later confirms
@@ -279,6 +278,28 @@ async function completePayment(
   }
 
   await Booking.updateOne({ _id: booking._id }, { $set: { paymentStatus: 'Paid' } });
+
+  void Promise.all([
+    User.findById(updated.customerId).select('name email').lean(),
+    User.findById(updated.managerId).select('name email').lean(),
+  ])
+    .then(([customerDoc, managerDoc]) =>
+      notifyPaymentCompleted({
+        bookingId: String(booking._id),
+        packageName: booking.packageSnapshot?.name || booking.eventType || 'Catering Package',
+        eventDate: booking.eventDate,
+        transactionId: updated.transactionId,
+        gatewayTransactionId: updated.gatewayTransactionId,
+        amount: updated.amount,
+        currency: updated.currency,
+        paidAt: updated.paidAt,
+        customer: customerDoc,
+        manager: managerDoc,
+      }),
+    )
+    .catch((emailError: unknown) => {
+      console.error('Could not dispatch payment completed email:', emailError);
+    });
 
   return updated;
 }
@@ -475,9 +496,7 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
   const config = getPaymentGatewayConfig();
 
   const [cateringPackage, customer] = await Promise.all([
-    Package.findById(booking.packageId)
-      .select('name category pricePerPerson')
-      .lean(),
+    Package.findById(booking.packageId).select('name category pricePerPerson').lean(),
     User.findById(booking.customerId).select('name email phone address').lean(),
   ]);
 
@@ -635,8 +654,7 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
       customerPhone: customer?.phone || user.phone || '',
       customerAddress: customer?.address || user.address || booking.eventLocation || 'Dhaka',
       productName: cateringPackage?.name || booking.packageSnapshot?.name || 'Catering Package',
-      productCategory:
-        cateringPackage?.category || booking.packageSnapshot?.category || 'Catering',
+      productCategory: cateringPackage?.category || booking.packageSnapshot?.category || 'Catering',
       guestCount: booking.guestCount,
     });
 
@@ -677,7 +695,10 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
           throw new AppError(409, 'This booking has already been paid');
         }
 
-        throw new AppError(409, 'Payment status changed while starting checkout. Please try again.');
+        throw new AppError(
+          409,
+          'Payment status changed while starting checkout. Please try again.',
+        );
       }
 
       payment = updatedPayment;
@@ -771,7 +792,10 @@ export const sslcommerzSuccess = asyncHandler(async (req: Request, res: Response
     else outcome = 'pending';
   } catch (error) {
     console.error('SSLCommerz success callback verification failed:', error);
-    const latest = await Payment.findById(payment._id).select('status').lean().catch(() => null);
+    const latest = await Payment.findById(payment._id)
+      .select('status')
+      .lean()
+      .catch(() => null);
 
     if (latest?.status === 'Paid') outcome = 'success';
     else if (latest?.status === 'Refunded') outcome = 'refunded';
@@ -813,7 +837,10 @@ async function handleFailureCallback(
     else outcome = fallbackOutcome;
   } catch (error) {
     console.error('SSLCommerz failure callback verification failed:', error);
-    const latest = await Payment.findById(payment._id).select('status').lean().catch(() => null);
+    const latest = await Payment.findById(payment._id)
+      .select('status')
+      .lean()
+      .catch(() => null);
 
     if (latest?.status === 'Paid') outcome = 'success';
     else if (latest?.status === 'Refunded') outcome = 'refunded';
@@ -913,7 +940,10 @@ export const getPaymentHistory = asyncHandler(async (req: Request, res: Response
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .populate('bookingId', 'eventType eventDate eventLocation guestCount totalAmount bookingStatus packageSnapshot')
+      .populate(
+        'bookingId',
+        'eventType eventDate eventLocation guestCount totalAmount bookingStatus packageSnapshot',
+      )
       .populate('managerId', 'name email phone')
       .lean(),
     Payment.countDocuments(filter),

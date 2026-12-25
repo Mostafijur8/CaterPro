@@ -22,6 +22,10 @@ import {
 } from '../utils/http.js';
 import { calculateBookingTotal } from '../utils/pricing.js';
 import { generateQuotationPdf } from '../utils/quotationPdf.js';
+import {
+  notifyBookingSubmitted,
+  notifyQuotationReceived,
+} from '../services/email.service.js';
 import { normalizeRole } from '../utils/roles.js';
 import {
   createBookingSchema,
@@ -36,7 +40,7 @@ const BOOKING_POPULATE = [
     select: 'name description category pricePerPerson minGuests images isActive',
   },
   { path: 'customerId', select: 'name email phone' },
-  { path: 'managerId', select: 'name email phone' },
+  { path: 'managerId', select: 'name email phone businessName' },
 ];
 
 const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
@@ -184,6 +188,29 @@ export const createBooking = asyncHandler(async (req: Request, res: Response) =>
   });
 
   await booking.populate(BOOKING_POPULATE);
+
+  const submittedCustomer =
+    booking.customerId && typeof booking.customerId === 'object'
+      ? (booking.customerId as unknown as { name?: string; email?: string })
+      : null;
+  const submittedManager =
+    booking.managerId && typeof booking.managerId === 'object'
+      ? (booking.managerId as unknown as { name?: string; email?: string; businessName?: string })
+      : null;
+
+  void notifyBookingSubmitted({
+    bookingId: String(booking._id),
+    packageName: cateringPackage.name,
+    eventType: booking.eventType,
+    eventDate: booking.eventDate,
+    eventLocation: booking.eventLocation,
+    guestCount: booking.guestCount,
+    pricePerPerson: booking.pricePerPerson,
+    totalAmount: booking.totalAmount,
+    specialRequirements: booking.specialRequirements,
+    customer: submittedCustomer,
+    manager: submittedManager,
+  });
 
   return sendSuccess(res, booking, {
     statusCode: 201,
@@ -392,9 +419,34 @@ export const updateBookingStatus = asyncHandler(async (req: Request, res: Respon
     throw new AppError(403, 'You do not have permission to update this booking');
   }
 
+  const previousStatus = booking.bookingStatus;
   const { bookingStatus } = validate(updateBookingStatusSchema, req.body);
   await applyStatusTransition(booking, bookingStatus as BookingStatus);
   await booking.populate(BOOKING_POPULATE);
+
+  if (previousStatus !== 'Confirmed' && booking.bookingStatus === 'Confirmed') {
+    const quotationCustomer =
+      booking.customerId && typeof booking.customerId === 'object'
+        ? (booking.customerId as unknown as { name?: string; email?: string })
+        : null;
+    const quotationManager =
+      booking.managerId && typeof booking.managerId === 'object'
+        ? (booking.managerId as unknown as { name?: string; email?: string; businessName?: string })
+        : null;
+
+    void notifyQuotationReceived({
+      bookingId: String(booking._id),
+      packageName: booking.packageSnapshot?.name || 'Catering Package',
+      eventType: booking.eventType,
+      eventDate: booking.eventDate,
+      eventLocation: booking.eventLocation,
+      guestCount: booking.guestCount,
+      pricePerPerson: booking.pricePerPerson,
+      totalAmount: booking.totalAmount,
+      customer: quotationCustomer,
+      manager: quotationManager,
+    });
+  }
 
   return sendSuccess(res, booking, { message: 'Booking status updated successfully' });
 });
@@ -442,8 +494,33 @@ export const acceptBooking = asyncHandler(async (req: Request, res: Response) =>
     throw new AppError(403, 'You do not have permission to accept this booking');
   }
 
+  const previousStatus = booking.bookingStatus;
   await applyStatusTransition(booking, 'Confirmed');
   await booking.populate(BOOKING_POPULATE);
+
+  if (previousStatus !== 'Confirmed') {
+    const quotationCustomer =
+      booking.customerId && typeof booking.customerId === 'object'
+        ? (booking.customerId as unknown as { name?: string; email?: string })
+        : null;
+    const quotationManager =
+      booking.managerId && typeof booking.managerId === 'object'
+        ? (booking.managerId as unknown as { name?: string; email?: string; businessName?: string })
+        : null;
+
+    void notifyQuotationReceived({
+      bookingId: String(booking._id),
+      packageName: booking.packageSnapshot?.name || 'Catering Package',
+      eventType: booking.eventType,
+      eventDate: booking.eventDate,
+      eventLocation: booking.eventLocation,
+      guestCount: booking.guestCount,
+      pricePerPerson: booking.pricePerPerson,
+      totalAmount: booking.totalAmount,
+      customer: quotationCustomer,
+      manager: quotationManager,
+    });
+  }
 
   return sendSuccess(res, booking, { message: 'Booking accepted successfully' });
 });
@@ -667,10 +744,7 @@ export const downloadBookingQuotation = asyncHandler(async (req: Request, res: R
 
   const shortId = String(booking._id).slice(-8).toLowerCase();
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader(
-    'Content-Disposition',
-    `attachment; filename="caterpro-quotation-${shortId}.pdf"`,
-  );
+  res.setHeader('Content-Disposition', `attachment; filename="caterpro-quotation-${shortId}.pdf"`);
   res.setHeader('Content-Length', String(pdfBuffer.length));
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');

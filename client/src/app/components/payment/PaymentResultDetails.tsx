@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { PaymentSpinner } from '@/app/components/dashboard/PaymentLoadingOverlay';
 import StatusBadge from '@/app/components/dashboard/StatusBadge';
 import { authorizedFetch } from '@/app/lib/authorized-fetch';
 import { formatCurrency } from '@/app/lib/payment-api';
 
-interface BookingSummary {
+export interface PaymentResultBookingSummary {
   _id: string;
   eventType?: string;
   totalAmount?: number;
@@ -16,6 +17,8 @@ interface BookingSummary {
   };
 }
 
+const DETAILS_TIMEOUT_MS = 15_000;
+
 export function isValidBookingId(value: string) {
   return /^[a-f\d]{24}$/i.test(value);
 }
@@ -23,35 +26,57 @@ export function isValidBookingId(value: string) {
 export default function PaymentResultDetails({
   bookingId,
   transactionId,
+  onBookingLoaded,
 }: {
   bookingId: string;
   transactionId: string;
+  onBookingLoaded?: (booking: PaymentResultBookingSummary | null) => void;
 }) {
   const hasValidBookingId = isValidBookingId(bookingId);
-  const [booking, setBooking] = useState<BookingSummary | null>(null);
+  const [booking, setBooking] = useState<PaymentResultBookingSummary | null>(null);
   const [loading, setLoading] = useState(hasValidBookingId);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    if (!hasValidBookingId) return;
+    if (!hasValidBookingId) {
+      onBookingLoaded?.(null);
+      return;
+    }
 
     let active = true;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), DETAILS_TIMEOUT_MS);
 
     const load = async () => {
       setLoading(true);
+      setLoadFailed(false);
 
       try {
-        const response = await authorizedFetch(`/api/bookings/${bookingId}`, { cache: 'no-store' });
+        const response = await authorizedFetch(`/api/bookings/${bookingId}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
         const result = (await response.json().catch(() => null)) as {
           success?: boolean;
-          data?: BookingSummary;
+          data?: PaymentResultBookingSummary;
         } | null;
 
-        if (active && response.ok && result?.success && result.data) {
+        if (!active) return;
+
+        if (response.ok && result?.success && result.data) {
           setBooking(result.data);
+          onBookingLoaded?.(result.data);
+        } else {
+          setLoadFailed(true);
+          onBookingLoaded?.(null);
         }
       } catch {
-        // Booking details are optional; the result page still renders without them.
+        if (!active) return;
+        setLoadFailed(true);
+        onBookingLoaded?.(null);
       } finally {
+        window.clearTimeout(timer);
         if (active) setLoading(false);
       }
     };
@@ -60,8 +85,10 @@ export default function PaymentResultDetails({
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
+      controller.abort();
     };
-  }, [bookingId, hasValidBookingId]);
+  }, [bookingId, hasValidBookingId, onBookingLoaded, retryCount]);
 
   const rows: Array<{ label: string; value: ReactNode }> = [];
   const visibleBooking = hasValidBookingId ? booking : null;
@@ -69,7 +96,12 @@ export default function PaymentResultDetails({
   if (loading) {
     rows.push({
       label: 'Booking',
-      value: <span className="text-xs font-medium text-gray-400">Loading booking details...</span>,
+      value: (
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-orange-700">
+          <PaymentSpinner className="h-3.5 w-3.5" />
+          Confirming booking details...
+        </span>
+      ),
     });
   } else if (visibleBooking) {
     const packageName = visibleBooking.packageSnapshot?.name || visibleBooking.eventType;
@@ -98,6 +130,22 @@ export default function PaymentResultDetails({
         value: <StatusBadge status={visibleBooking.paymentStatus} />,
       });
     }
+  } else if (hasValidBookingId && loadFailed) {
+    rows.push({
+      label: 'Booking',
+      value: (
+        <span className="inline-flex flex-wrap items-center gap-2 text-xs font-medium text-amber-700 sm:justify-end">
+          <span>Could not refresh booking details.</span>
+          <button
+            type="button"
+            onClick={() => setRetryCount((count) => count + 1)}
+            className="font-semibold text-orange-600 underline underline-offset-2 hover:text-orange-700"
+          >
+            Retry
+          </button>
+        </span>
+      ),
+    });
   }
 
   rows.push({

@@ -108,15 +108,120 @@ function buildQuery(params: Record<string, string | number | undefined>) {
   return serialized ? `?${serialized}` : '';
 }
 
-async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await authorizedFetch(path, { ...init, cache: 'no-store' });
-  const result = (await response.json().catch(() => null)) as ApiResponse<T> | null;
+const PAYMENT_REQUEST_TIMEOUT_MS = 35_000;
 
-  if (!response.ok || !result?.success) {
-    throw new Error(result?.message || 'Request failed. Please try again.');
+export type PaymentErrorCode =
+  | 'timeout'
+  | 'network'
+  | 'auth'
+  | 'gateway'
+  | 'conflict'
+  | 'api';
+
+export class PaymentRequestError extends Error {
+  readonly code: PaymentErrorCode;
+  readonly statusCode?: number;
+
+  constructor(message: string, code: PaymentErrorCode, statusCode?: number) {
+    super(message);
+    this.name = 'PaymentRequestError';
+    this.code = code;
+    this.statusCode = statusCode;
+  }
+}
+
+const inFlightCheckouts = new Map<string, Promise<string>>();
+const inFlightVerifications = new Map<string, Promise<PaymentRecord>>();
+
+function toPaymentRequestError(error: unknown): PaymentRequestError {
+  if (error instanceof PaymentRequestError) return error;
+
+  if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
+    return new PaymentRequestError(
+      'The payment request timed out. Please check your connection and try again.',
+      'timeout',
+    );
   }
 
-  return result.data;
+  if (error instanceof TypeError) {
+    return new PaymentRequestError(
+      'Network error while connecting to the payment service. Please check your internet connection and try again.',
+      'network',
+    );
+  }
+
+  if (error instanceof Error) {
+    const lower = error.message.toLowerCase();
+    if (lower.includes('authentication token') || lower.includes('unauthorized')) {
+      return new PaymentRequestError(
+        'Your session could not be verified. Please refresh the page or sign in again before paying.',
+        'auth',
+      );
+    }
+
+    return new PaymentRequestError(
+      error.message || 'Could not start payment. Please try again.',
+      'api',
+    );
+  }
+
+  return new PaymentRequestError('Could not start payment. Please try again.', 'api');
+}
+
+export function getPaymentErrorCode(error: unknown): PaymentErrorCode {
+  return error instanceof PaymentRequestError ? error.code : 'api';
+}
+
+function mapStatusToErrorCode(status: number): PaymentErrorCode {
+  if (status === 401 || status === 403) return 'auth';
+  if (status === 408 || status === 504) return 'timeout';
+  if (status === 409) return 'conflict';
+  if (status === 502 || status === 503) return 'gateway';
+  return 'api';
+}
+
+async function requestJson<T>(
+  path: string,
+  init: RequestInit = {},
+  options: { timeoutMs?: number } = {},
+): Promise<T> {
+  const timeoutMs = options.timeoutMs ?? 0;
+  const controller = timeoutMs > 0 ? new AbortController() : null;
+  const timer =
+    controller && timeoutMs > 0
+      ? setTimeout(() => {
+          controller.abort();
+        }, timeoutMs)
+      : null;
+
+  try {
+    const response = await authorizedFetch(path, {
+      ...init,
+      cache: 'no-store',
+      signal: init.signal ?? controller?.signal,
+    });
+    const result = (await response.json().catch(() => null)) as ApiResponse<T> | null;
+
+    if (!response.ok || !result?.success) {
+      const code = mapStatusToErrorCode(response.status);
+      const fallbackMessage =
+        code === 'timeout'
+          ? 'The payment server took too long to respond. Please try again.'
+          : code === 'gateway'
+            ? 'The payment gateway is temporarily unavailable. Please try again shortly.'
+            : code === 'auth'
+              ? 'Your session has expired. Please sign in again to continue.'
+              : 'Request failed. Please try again.';
+
+      throw new PaymentRequestError(result?.message || fallbackMessage, code, response.status);
+    }
+
+    return result.data;
+  } catch (error) {
+    throw toPaymentRequestError(error);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /**
@@ -125,7 +230,10 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
  */
 function getTrustedSslcommerzCheckoutUrl(rawUrl: unknown): string {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
-    throw new Error('Payment gateway did not return a checkout link.');
+    throw new PaymentRequestError(
+      'Payment gateway did not return a checkout link. Please try again.',
+      'gateway',
+    );
   }
 
   let url: URL;
@@ -133,7 +241,10 @@ function getTrustedSslcommerzCheckoutUrl(rawUrl: unknown): string {
   try {
     url = new URL(rawUrl);
   } catch {
-    throw new Error('Payment gateway returned an invalid checkout link.');
+    throw new PaymentRequestError(
+      'Payment gateway returned an invalid checkout link. Please try again.',
+      'gateway',
+    );
   }
 
   const hostname = url.hostname.toLowerCase();
@@ -145,7 +256,10 @@ function getTrustedSslcommerzCheckoutUrl(rawUrl: unknown): string {
     url.username ||
     url.password
   ) {
-    throw new Error('Payment gateway returned an unverified checkout link.');
+    throw new PaymentRequestError(
+      'Payment gateway returned an unverified checkout link. Please try again later.',
+      'gateway',
+    );
   }
 
   return url.toString();
@@ -255,17 +369,69 @@ export function getPaymentFeedback(
  * amount from the package price and guest count; the client never submits an amount.
  */
 export async function startPaymentCheckout(bookingId: string): Promise<string> {
-  if (!bookingId) {
-    throw new Error('Booking is required to start payment.');
+  const normalizedBookingId = bookingId.trim();
+
+  if (!normalizedBookingId) {
+    throw new PaymentRequestError('Booking is required to start payment.', 'api');
   }
 
-  const result = await requestJson<CheckoutResponse>('/api/payments/create', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ bookingId }),
-  });
+  const existingRequest = inFlightCheckouts.get(normalizedBookingId);
+  if (existingRequest) return existingRequest;
 
-  return getTrustedSslcommerzCheckoutUrl(result?.gateway?.gatewayPageURL);
+  const checkoutRequest = (async () => {
+    const result = await requestJson<CheckoutResponse>(
+      '/api/payments/create',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookingId: normalizedBookingId }),
+      },
+      { timeoutMs: PAYMENT_REQUEST_TIMEOUT_MS },
+    );
+
+    return getTrustedSslcommerzCheckoutUrl(result?.gateway?.gatewayPageURL);
+  })();
+
+  inFlightCheckouts.set(normalizedBookingId, checkoutRequest);
+
+  try {
+    return await checkoutRequest;
+  } catch (error) {
+    throw toPaymentRequestError(error);
+  } finally {
+    inFlightCheckouts.delete(normalizedBookingId);
+  }
+}
+
+export async function verifyPaymentStatus(transactionId: string): Promise<PaymentRecord> {
+  const normalizedTransactionId = transactionId.trim();
+
+  if (!normalizedTransactionId) {
+    throw new PaymentRequestError('Transaction ID is required to verify payment.', 'api');
+  }
+
+  const existingRequest = inFlightVerifications.get(normalizedTransactionId);
+  if (existingRequest) return existingRequest;
+
+  const verifyRequest = requestJson<PaymentRecord>(
+    '/api/payments/verify',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transactionId: normalizedTransactionId }),
+    },
+    { timeoutMs: PAYMENT_REQUEST_TIMEOUT_MS },
+  );
+
+  inFlightVerifications.set(normalizedTransactionId, verifyRequest);
+
+  try {
+    return await verifyRequest;
+  } catch (error) {
+    throw toPaymentRequestError(error);
+  } finally {
+    inFlightVerifications.delete(normalizedTransactionId);
+  }
 }
 
 export async function getPaymentHistory(

@@ -160,6 +160,10 @@ function getStoredGatewayPageUrl(payment: PaymentDocument): string {
   return getStringField(payment.gatewayResponse, 'GatewayPageURL');
 }
 
+function getStoredCallbackOrigin(payment: PaymentDocument): string {
+  return getStringField(payment.gatewayResponse, 'callbackOrigin').replace(/\/+$/, '');
+}
+
 function isPendingCheckoutFresh(payment: PaymentDocument): boolean {
   const reference = payment.updatedAt ?? payment.createdAt;
   if (!reference) return false;
@@ -510,16 +514,26 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
     reused = false;
   }
 
-  // SSLCommerz checkout sessions expire. Never keep returning an old expired
-  // GatewayPageURL; retire the stale pending attempt so a fresh session can start.
-  if (payment && getStoredGatewayPageUrl(payment) && !isPendingCheckoutFresh(payment)) {
-    await failPayment(payment, {
-      gatewayResponse: {
-        reason: 'Superseded because the previous SSLCommerz checkout session expired',
-      },
-    });
-    payment = null;
-    reused = false;
+  // SSLCommerz checkout sessions expire and bind callback URLs at initiation
+  // time. Retire stale pending attempts or attempts created for a different
+  // SERVER_URL so customers are never sent to an expired session or dead tunnel.
+  if (payment && getStoredGatewayPageUrl(payment)) {
+    const storedCallbackOrigin = getStoredCallbackOrigin(payment);
+    const isFresh = isPendingCheckoutFresh(payment);
+    const callbackMatchesCurrentServer =
+      storedCallbackOrigin === config.serverUrl.replace(/\/+$/, '');
+
+    if (!isFresh || !callbackMatchesCurrentServer) {
+      await failPayment(payment, {
+        gatewayResponse: {
+          reason: isFresh
+            ? 'Superseded because the payment server callback URL changed'
+            : 'Superseded because the previous SSLCommerz checkout session expired',
+        },
+      });
+      payment = null;
+      reused = false;
+    }
   }
 
   if (!payment) {
@@ -645,7 +659,14 @@ export const createPayment = asyncHandler(async (req: Request, res: Response) =>
     } else {
       const updatedPayment = await Payment.findOneAndUpdate(
         { _id: payment._id, status: 'Pending' },
-        { $set: { gatewayResponse: initiation.raw } },
+        {
+          $set: {
+            gatewayResponse: {
+              ...initiation.raw,
+              callbackOrigin: config.serverUrl.replace(/\/+$/, ''),
+            },
+          },
+        },
         { new: true },
       );
 

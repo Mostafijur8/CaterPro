@@ -92,3 +92,25 @@ body {
     @apply font-extrabold tracking-tight text-gray-900;
   }
 }
+
+@keyframes caterpro-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.payment-progress-bar {
+  animation: caterpro-indeterminate 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payment-progress-bar {
+    animation: none;
+    transform: translateX(0);
+    width: 100%;
+    opacity: 0.45;
+  }
+}
